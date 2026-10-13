@@ -1,35 +1,45 @@
-# F10 Revision 4 QA note: what was actually inspected
+# F10 Revision 5 QA note: what was actually inspected
 
-This covers the final render, `ai-capital-capacity-skills.mp4` (35.1 MB), from the current `scene.html` and
-`render.mjs`. Revision 4 brings more dynamic motion, burst transitions, a share sphere in place of the flat grid,
-and a closing question.
+This covers the final render, `ai-capital-capacity-skills.mp4` (43.6 MB), from the current `scene.html` and
+`render.mjs`. Revision 5 brings brand-consistent statement type, the MARKET INTELLIGENCE header, and the "Find your
+space." end card with the licence footer. The film is now 35 s; the limits were 45 s and 120 MB.
+
+## Brand check of the closing slides (the reported issue)
+
+| Item | Before (Revision 4) | Now | Source |
+|---|---|---|---|
+| Statement lines (title, foundations, question) | 84 px, first line 800 and the rest 600; question's last line in Ice Blue | **Inter 600, 88 px, line-height 1.05, −0.02em, white, every line the same** | Design-system guide §4, hero headline at Reels size |
+| Header top-right | Missing | **`MARKET INTELLIGENCE`, Inter 600 18 px, +0.22em, uppercase, Mist, right edge x 984** | Production spec §1 |
+| End card | None | **`Find your` / `space.` at 160 px, Inter 600, −0.025em. Only "space" in the Unicorn gradient** | Guide §4 tagline; approved reel's end-card size |
+| Licence footer | None | **`The Prop Co Real Estate Space LLC OPC` / `Broker Licence No. 202400892044`**, Inter 400 22 px Mist, two centred lines ending at y 1600 | Guide §6a: locked wording, split on Reels |
+
+These were measured in the browser by `qa.mjs`:
+- **Statement lines:** every one computes to `88px 600 -1.76px 92.4px rgb(255,255,255)`.
+- **Header:** `18px 600 3.96px`, with its right edge at 984.
+- **"space":** clipped to text with the 135° `#AABCFF → #E0ADF9` gradient.
+- **Weights in use:** 400, 600 and 700. The 700 is only on the hero figures, which follow the production spec.
 
 ## Machine checks (run on the final scene and render)
 
 | Check | Result |
 |---|---|
-| Container (`ffprobe`) | H.264 High, 1080 × 1920, yuv420p, 30/1 fps, **900 frames**, 30.000 s. **No audio stream** |
+| Container (`ffprobe`) | H.264 High, 1080 × 1920, yuv420p, 30/1 fps, **1,050 frames, 35.000 s, 43.6 MB**. No audio stream |
 | Native length | Every frame is rendered at `t = i/30`. Nothing is stretched |
-| Decode (`ffmpeg -f null`) | Clean |
-| Fonts | Only Inter is used. The render fails if any weight is missing |
-| Network | 0 requests |
-| Copy | All 7 blocks match the copy exactly, in order. No other text |
-| Data holds ≥ 2.5 s | US$1.5bn **2.70 s** · 1GW **2.70 s** · 95% **2.60 s** |
-| Overview ≥ 4.5 s | **4.67 s** (16.33–21.00) |
-| Title / foundations / question | Title 2.67 s · foundations 2.73 s · question fully on at **26.30 s**, holding 3.7 s to the end |
-| Sources while figures are on | **0 violations** on all 900 frames, for the beats and each overview row |
-| 95% split before the number | At the first frame where 95% has any opacity (11.77 s): **950 Ice Blue + 50 Soft Violet** dots settled |
-| Sphere during the hold | 950 + 50 on every readable frame. All dots are a fixed 5.2 px |
-| Not compared by size | All three overview figures at 150 px. No shape is scaled by any value |
-| Text keep-out | **0** particles inside glyph boxes over 900 frames |
+| Decode | Clean |
+| Fonts / network | Only Inter is used · 0 network requests |
+| Copy | All 8 blocks match the copy exactly, in order. No other text |
+| Data holds ≥ 2.5 s | US$1.5bn 2.70 s · 1GW 2.70 s · 95% 2.60 s |
+| Overview ≥ 4.5 s | 4.67 s |
+| Other holds | Title 2.63 s · foundations 2.73 s · question 3.73 s · end card fully on at 31.80 s, holding 3.2 s to the end |
+| Sources while figures are on | 0 violations on all 1,050 frames |
+| 95% split before the number | 950 Ice Blue + 50 Soft Violet settled at the first 95% frame (11.77 s), and on every hold frame |
+| Text keep-out | 0 particles inside glyph boxes |
 | Particle identity | Constant at 24,000 |
-| Render determinism | Full-run frames 159, 402, 615 and 840 are **identical** to isolated single-frame renders. The partial-raster fix from Revision 3 still holds |
-
-Numbers come from `qa-timing.json`.
+| Render determinism | Frames 402 and 855 are identical to isolated renders. Frame 1005 differs by at most 1 level |
 
 ## Looked at by eye
 
-- **The seven stills** in `stills/`, mid-hold of each state:
+- **The eight stills** in `stills/`:
   - title 1.8 s
   - US$1.5bn 5.3 s
   - 1GW 9.3 s
@@ -37,30 +47,20 @@ Numbers come from `qa-timing.json`.
   - overview 18.7 s
   - foundations 24.0 s
   - question 28.5 s
-- **A contact sheet** decoded from the MP4 (`contact-sheet.jpg`, 1 fps). It shows motion in every state, a burst at
-  every state change, and no cuts.
-- **Close crops of the sphere** at 12.7, 13.3 and 14.0 s, checking that the 5% cap reads as a separate group.
-
-## Issues found while building Revision 4 and fixed
-
-1. **The 5% was invisible on the sphere.** The cap was white, which is close to Ice Blue, and the back-face dots
-   blurred it further.
-   - The remainder now follows spec §5 and turns Soft Violet.
-   - The far side of the sphere is drawn at 28% alpha, at the same size.
-   - The spin axis passes through the cap, so the cap stays facing the viewer.
-2. **The first version of the ending was too faint.** It now raises 42 columns of light from the foundation grid
-   while the rest of the grid stays lit.
+  - end card 33.5 s
+- **The end-card frame** at full resolution:
+  - "space." gradient
+  - centring
+  - the licence lines inside the safe area
+- **A contact sheet** of the MP4 (`contact-sheet.jpg`, 1 fps, 35 frames).
 
 ## For review
 
-- **Burst at 14.7–15.2 s.** The sphere bursting into the wave is the brightest moment in the film, a white flare for
-  about half a second. Say if it should be gentler.
-- **Light columns.** The columns under the question are abstract light. They are not buildings and not a skyline, but
-  a viewer could read them as rising towers. That suits the question, but it is worth a look against the "no
-  skyline" brand rule.
-- **Soft Violet.** It is used only for the 5% remainder, as the production spec describes for share splits.
-- **Closing question.** It is new copy added at your request. It makes no claim about prices, rents or jobs.
-- **Carried over from Revision 3:**
-  - The sources are the brief's wording and were not re-fetched.
-  - There is still no "MARKET INTELLIGENCE" label and no licence line.
-  - The `/Volumes` spec path is not mounted here, so the repo copy was used.
+- **Brand-source conflicts.** The guide and the production spec disagree on several points (hero weight, source
+  font, tagline size, header position, Soft Violet, logo on the end card). The resolution is tabled in
+  `COPY-SOURCE-MANIFEST.md`.
+- **Licence footer line break.** It is two lines, so the "·" becomes the break. This is what the guide prescribes
+  for Reels, because one line would cross x 920.
+- **Bright bursts.** The flare from the sphere into the wave (about 15 s) and the dispersal into the end card (about
+  30 s) are the two brightest moments.
+- **Carried over:** the sources are the brief's wording and were not re-fetched.

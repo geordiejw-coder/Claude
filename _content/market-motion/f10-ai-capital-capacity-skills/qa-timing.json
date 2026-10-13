@@ -118,6 +118,21 @@
       ],
       "ok": true
     },
+    "endcard": {
+      "expected": [
+        "Find your",
+        "space.",
+        "The Prop Co Real Estate Space LLC OPC",
+        "Broker Licence No. 202400892044"
+      ],
+      "onScreen": [
+        "Find your",
+        "space.",
+        "The Prop Co Real Estate Space LLC OPC",
+        "Broker Licence No. 202400892044"
+      ],
+      "ok": true
+    },
     "noOtherText": true,
     "fonts": [
       "Inter"
@@ -126,14 +141,34 @@
       "150px",
       "150px",
       "150px"
+    ],
+    "header": {
+      "text": "MARKET INTELLIGENCE",
+      "size": "18px",
+      "weight": "600",
+      "tracking": "3.96px",
+      "right": 984
+    },
+    "unicorn": {
+      "word": "space",
+      "bg": "linear-gradient(135deg, rgb(170, 188, 255) 0%, rgb(224, 173, 249) 100%)",
+      "clip": "text"
+    },
+    "statementStyles": [
+      "88px 600 -1.76px 92.4px rgb(255, 255, 255)"
+    ],
+    "weightsUsed": [
+      "400",
+      "600",
+      "700"
     ]
   },
   "readable": {
     "title": [
       {
-        "from": 0.367,
+        "from": 0.4,
         "to": 3.033,
-        "seconds": 2.667
+        "seconds": 2.633
       }
     ],
     "b1": [
@@ -174,8 +209,15 @@
     "question": [
       {
         "from": 26.3,
-        "to": 30,
-        "seconds": 3.7
+        "to": 30.033,
+        "seconds": 3.733
+      }
+    ],
+    "endcard": [
+      {
+        "from": 31.8,
+        "to": 35,
+        "seconds": 3.2
       }
     ]
   },
@@ -190,15 +232,20 @@
       "seconds": 4.667,
       "ok": true
     },
-    "titleHold": 2.667,
+    "titleHold": 2.633,
     "foundationsHold": {
       "seconds": 2.733,
       "ok": true
     },
-    "question": {
-      "fullyOnAt": 26.3,
+    "questionHold": {
+      "seconds": 3.733,
+      "ok": true
+    },
+    "endcard": {
+      "fullyOnAt": 31.8,
       "holdsToEnd": true,
-      "seconds": 3.7
+      "seconds": 3.2,
+      "ok": true
     },
     "windows": {
       "b1": [

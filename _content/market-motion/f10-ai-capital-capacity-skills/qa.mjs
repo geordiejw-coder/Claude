@@ -10,7 +10,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 const require = createRequire(import.meta.url);
 const {chromium} = require('playwright');
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const FPS = 30, FRAMES = 900;
+const FPS = 30, FRAMES = 1050;   // 35 s
 
 const COPY = {
   title: ["A future economy", "needs more than", "a headline."],
@@ -21,6 +21,7 @@ const COPY = {
        '95%', 'Skills already developed.', 'Abu Dhabi DGE · 2025 review · 8 Jan 2026'],
   final: ['Look at the', 'foundations of the', 'next economy.'],
   question: ['How will this shape', "Abu Dhabi's", 'real estate market?'],
+  endcard: ['Find your', 'space.', 'The Prop Co Real Estate Space LLC OPC', 'Broker Licence No. 202400892044'],
 };
 const BLOCKS = Object.keys(COPY);
 
@@ -37,6 +38,12 @@ const copy = await page.evaluate(blocks => {
   out.__all = [...document.getElementById('text').querySelectorAll('.ink')].filter(e => !e.parentElement.closest('.ink')).map(e => e.textContent.trim());
   out.__fonts = [...new Set([...document.querySelectorAll('#text *')].map(e => getComputedStyle(e).fontFamily))];
   out.__figSizes = [...document.querySelectorAll('#ov .sum')].map(e => getComputedStyle(e).fontSize);
+  const hdr = document.getElementById('hdr'), hs = getComputedStyle(hdr);
+  out.__header = {text: hdr.innerText, size: hs.fontSize, weight: hs.fontWeight, tracking: hs.letterSpacing, right: Math.round(hdr.getBoundingClientRect().right)};
+  const uni = document.querySelector('#endcard .unicorn');
+  out.__unicorn = {word: uni.textContent, bg: getComputedStyle(uni).backgroundImage, clip: getComputedStyle(uni).webkitBackgroundClip || getComputedStyle(uni).backgroundClip};
+  out.__statementStyle = [...document.querySelectorAll('.title')].map(e => { const c = getComputedStyle(e); return [c.fontSize, c.fontWeight, c.letterSpacing, c.lineHeight, c.color].join(' '); });
+  out.__weights = [...new Set([...document.querySelectorAll('#text *, #hdr')].map(e => getComputedStyle(e).fontWeight))].sort();
   return out;
 }, BLOCKS);
 
@@ -74,14 +81,19 @@ for (const id of BLOCKS) R.copy[id] = {expected: COPY[id], onScreen: copy[id], o
 R.copy.noOtherText = JSON.stringify(copy.__all) === JSON.stringify(BLOCKS.flatMap(b => COPY[b]));
 R.copy.fonts = copy.__fonts;
 R.copy.overviewFigureSizes = copy.__figSizes;
+R.copy.header = copy.__header;
+R.copy.unicorn = copy.__unicorn;
+R.copy.statementStyles = [...new Set(copy.__statementStyle)];
+R.copy.weightsUsed = copy.__weights;
 for (const id of BLOCKS) R.readable[id] = intervals(id);
 const longest = id => Math.max(0, ...R.readable[id].map(x => x.seconds));
 R.checks.dataHolds = {b1: longest('b1'), b2: longest('b2'), b3: longest('b3'), ok: ['b1', 'b2', 'b3'].every(b => longest(b) >= 2.5)};
 R.checks.overviewHold = {seconds: longest('ov'), ok: longest('ov') >= 4.5};
 R.checks.titleHold = longest('title');
 R.checks.foundationsHold = {seconds: longest('final'), ok: longest('final') >= 2.5};
-const qOn = rows.find(r => r.question === 1)?.t;
-R.checks.question = {fullyOnAt: qOn, holdsToEnd: rows.filter(r => r.t >= qOn).every(r => r.question === 1), seconds: +(30 - qOn).toFixed(3)};
+R.checks.questionHold = {seconds: longest('question'), ok: longest('question') >= 2.5};
+const eOn = rows.find(r => r.endcard === 1)?.t;
+R.checks.endcard = {fullyOnAt: eOn, holdsToEnd: rows.filter(r => r.t >= eOn).every(r => r.endcard === 1), seconds: +(FRAMES / FPS - eOn).toFixed(3), ok: FRAMES / FPS - eOn >= 2.5};
 // order: data states fall in their windows
 R.checks.windows = {
   b1: R.readable.b1.map(x => [x.from, x.to]), b2: R.readable.b2.map(x => [x.from, x.to]), b3: R.readable.b3.map(x => [x.from, x.to]), ov: R.readable.ov.map(x => [x.from, x.to]),

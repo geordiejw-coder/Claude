@@ -1,6 +1,6 @@
-# F10 Revision 4 — Abu Dhabi's AI bet: capital, capacity, skills
+# F10 Revision 5 — Abu Dhabi's AI bet: capital, capacity, skills
 
-This is an sp_ce market-intelligence film: 30 s and 900 natively rendered frames at 1080 × 1920, 30 fps. It is
+This is an sp_ce market-intelligence film: 35 s and 1,050 natively rendered frames at 1080 × 1920, 30 fps. It is
 silent H.264 (High profile, yuv420p). It replaces the 1GW-only cut, which stays untouched in `../f10-ai-bet-physical/`.
 
 | File | What |
@@ -47,6 +47,7 @@ identity throughout, and every state keeps moving. Slots in each state are match
 | 4 | Wave surface under the overview rows | Flows continuously | — |
 | 5 | Foundation grid | Light runs along its lines | — |
 | 6 | 42 columns of light rising from grid intersections under the closing question | The rest of the grid stays lit | — |
+| 7 | Quiet dust deep behind the end card | Slow drift | — |
 
 **Transitions.** Each change of state is a burst. Particles are thrown outward from the old structure's centre, each
 with its own seeded kick, then pulled into the new shape. An Ice Blue shockwave ring expands from the old centre.
@@ -66,6 +67,10 @@ Motion is drawn as 1-frame light trails, with a flash as each particle lands.
 - The camera makes one continuous orbit around the stage (yaw −14° → +17°), rising and breathing in distance, with no
   cuts.
 - A screen-space keep-out, plus a cleared core behind each line of text, keeps particles and rings off the letters.
+
+**Text.** Statement lines use the brand guide's hero headline at Reels size: Inter 600, 88 px, one weight. The header
+shows the wordmark and `MARKET INTELLIGENCE`, and fades out into the end card. The end card is "Find your space.",
+with only "space" in the Unicorn gradient, and the licence footer below it.
 
 **Brand.** Values follow `MARKET-MOTION-PRODUCTION-SPEC.md` and the pack tokens. The local copy at
 `_content/market-motion/` was used.

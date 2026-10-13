@@ -18,7 +18,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) =>
   if (a.startsWith('--')) acc.push([a.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : true]);
   return acc;
 }, []));
-const FPS = 30, FRAMES = 900;
+const FPS = 30, FRAMES = 1050;   // 35 s
 const framesDir = path.resolve(args.frames || path.join(HERE, 'frames'));
 const workers = Number(args.workers || 4);
 const only = args.only ? String(args.only).split(',').map(Number) : null;

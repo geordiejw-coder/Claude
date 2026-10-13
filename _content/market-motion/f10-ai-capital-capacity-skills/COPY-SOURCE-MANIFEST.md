@@ -1,6 +1,6 @@
-# F10 Revision 4: copy and source manifest
+# F10 Revision 5: copy and source manifest
 
-Film: **Abu Dhabi's AI bet: capital, capacity, skills** · `ai-capital-capacity-skills.mp4` · 30 s · 900 frames ·
+Film: **Abu Dhabi's AI bet: capital, capacity, skills** · `ai-capital-capacity-skills.mp4` · 35 s · 1,050 frames ·
 1080 × 1920 · 30 fps
 
 ## On-screen copy, verbatim, in order
@@ -15,7 +15,9 @@ Film: **Abu Dhabi's AI bet: capital, capacity, skills** · `ai-capital-capacity-
 | 11–15 s | **`95%`** / `Public-sector employees` / `completed AI training` / `Abu Dhabi · 2025` · source `Abu Dhabi DGE · 2025 review · 8 Jan 2026` | 12.10–14.70 s (2.60 s) |
 | 15–21.5 s | Three rows, each with its own source:<br>1. `US$1.5bn` · `Investment.` · `Microsoft · 16 Apr 2024`<br>2. `1GW` · `Planned computing capacity.` · `OpenAI · 22 May 2025`<br>3. `95%` · `Skills already developed.` · `Abu Dhabi DGE · 2025 review · 8 Jan 2026` | 16.33–21.00 s (4.67 s) |
 | 21.8–25.7 s | `Look at the` / `foundations of the` / `next economy.` | 22.50–25.23 s (2.73 s) |
-| 25.6–30 s | `How will this shape` / `Abu Dhabi's` / `real estate market?` (last line in Ice Blue) | fully on at 26.30 s, holds to 30.0 s (3.7 s) |
+| 25.6–30.4 s | `How will this shape` / `Abu Dhabi's` / `real estate market?` | 26.30–30.03 s (3.73 s) |
+| 30.5–35 s | End card: `Find your` / `space.` (only "space" in the Unicorn gradient), then the licence footer in two centred lines: `The Prop Co Real Estate Space LLC OPC` / `Broker Licence No. 202400892044` | fully on at 31.80 s, holds to 35.0 s (3.2 s) |
+| 0.1–30.45 s | Header, top right: `MARKET INTELLIGENCE` (wordmark top left). Both fade out into the end card | — |
 
 **Line breaks.** Three pieces of copy are split across lines because a single line is wider than the 888 px column
 at spec sizes. The words themselves are unchanged.
@@ -23,9 +25,10 @@ at spec sizes. The words themselves are unchanged.
 | Copy | Single-line width | Split |
 |---|---|---|
 | 95% label | 1,022 px at 46 px | Two lines |
-| Title | 1,077 px at 84 px | Three lines |
+| Title | 1,077 px at 84 px | Three lines (730 / 689 / 442 px at 88 px) |
 | Last line | 923 px for "Look at the foundations" | Three lines |
-| Question | 1,000+ px on one line | Three lines: "How will this shape" 752 px, "real estate market?" 733 px |
+| Question | 1,000+ px on one line | Three lines: "How will this shape" 786 px, "real estate market?" 784 px at 88 px |
+| Licence footer | 808 px on one line at 22 px; centred it would reach x 944, past the guide's x 920 action-rail edge | Two centred lines, as brand guide §6a prescribes for Reels |
 
 **Styles.**
 - **Hero figures:** Inter 700, Ice Blue #AABCFF, at 206 px (with the currency prefix) or 224 px. "US$" and "bn" are at
@@ -34,8 +37,15 @@ at spec sizes. The words themselves are unchanged.
 - **Supporting lines:** 34 px, Cloud.
 - **Sources:** 22 px at weight 400, Mist, with the bottom at y 1558.
 - **Overview figures:** 150 px for all three, the same size. Row labels are 34 px.
-- **Brand furniture:** only the official sp_ce wordmark, top-left, 113 px ink width.
-- **Everything else:** no other text, numbers, logos, maps, site plans, end card or CTA.
+- **Statement lines** (title, foundations, question): brand guide hero headline at Reels size. Inter 600, 88 px,
+  line-height 1.05, −0.02em, solid white, one weight for every line.
+- **Header:** official sp_ce wordmark top-left (113 px ink width). `MARKET INTELLIGENCE` top-right in Inter 600 18 px,
+  +0.22em, uppercase, Mist, right edge at x 984 (production spec §1).
+- **End card:** tagline in Inter 600, 160 px both lines, line-height 1.02, −0.025em, block centred on y 860, as in the
+  approved reel. "space" carries the Unicorn gradient `linear-gradient(135deg, #AABCFF, #E0ADF9)`; "Find your" and
+  the full stop are solid white. Licence footer in Inter 400 22 px Mist, ending at y 1600. No wordmark on the final
+  card, as in the approved reel.
+- **Everything else:** no other text, numbers, logos, maps, site plans or CTA.
 
 ## Sources (as supplied in the brief; not re-fetched during this build)
 
@@ -46,7 +56,7 @@ at spec sizes. The words themselves are unchanged.
 | 95% | Abu Dhabi DGE, 2025 review | 8 Jan 2026 | Public-sector employees who completed AI training, Abu Dhabi, 2025 |
 
 **Source pairing.** Each source is fully on screen before its figure first appears, and leaves only after its figure
-has gone. `qa.mjs` checks this on all 900 frames, for the three beats and for each overview row: 0 violations.
+has gone. `qa.mjs` checks this on all 1,050 frames, for the three beats and for each overview row: 0 violations.
 
 ## The closing question (added in Revision 4 at the reviewer's request)
 
@@ -65,8 +75,19 @@ Revision 3 brief.
 - **Comparison:** the three figures are not compared. No shape is scaled by any value, and the overview uses
   identical type sizes with no bars.
 
-## Carried over from the earlier F10 cut (review if needed)
+## Brand-source conflicts (review if needed)
 
-- **No header label:** there is no "MARKET INTELLIGENCE" label and no licence line, because the copy is locked
-  exactly.
-- **Proportional numerals:** hero numerals are proportional, not tabular, so the "1" in "1GW" sits tight.
+The design-system guide and the production spec measured from the approved reel disagree in places. Revision 5
+resolves them as follows.
+
+| Point | Guide says | Spec / approved reel | Used |
+|---|---|---|---|
+| Statement lines | Inter 600 88 px, −0.02em, max 3 lines | 84 px, mixing 800 and 600 | **Guide**. This was the inconsistency on the last slide |
+| Hero figures | Statistic 600, 220 px, tabular | 700, 206–224 px | **Spec** (unchanged from Revision 4) |
+| Source lines | JetBrains Mono 22 px | Inter 400 22 px | **Spec** |
+| Tagline size | 88 px on a Reel end card | 160 px (job exception in the approved reel) | **Spec** |
+| Header label / right edge | Section label 500 24 px; no text at x > 920 | 18 px 600 +0.22em, right edge x 984 | **Spec** |
+| Soft Violet on dark | Only as the far end of the Unicorn gradient | Share-split remainder toward Soft Violet (§5) | **Spec**, for the 5% only |
+| Logo on end card | "End card uses the plain wordmark and the tagline" | No logo; the header fades out | **Approved reel** |
+
+Hero numerals are proportional, not tabular, so the "1" in "1GW" sits tight.
