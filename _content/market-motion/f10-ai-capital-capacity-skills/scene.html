@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=1080, height=1920">
 <title>F10 Capital Capacity Skills</title>
 <!--
-  F10 (Revision 3) — Abu Dhabi's AI bet: capital, capacity, skills. sp_ce market-motion film, 30 s, 1080 × 1920.
+  F10 (Revision 4) — Abu Dhabi's AI bet: capital, capacity, skills. sp_ce market-motion film, 30 s, 1080 × 1920.
   One scene. renderAt(t) is a pure function of film time t: particle positions, text states and the camera are
   computed from t and seeded constants only. Brand and layout: _content/market-motion/MARKET-MOTION-PRODUCTION-SPEC.md.
   The three figures are different measures. Nothing in the picture scales with their values.
@@ -102,11 +102,18 @@
       </div>
     </div>
 
-    <!-- 25–30 s -->
+    <!-- 21.8–25.7 s -->
     <div class="block" id="final" style="top:500px">
       <div class="mask"><div><span class="ink title t800">Look at the</span></div></div>
       <div class="mask" style="margin-top:10px"><div><span class="ink title t600">foundations of the</span></div></div>
       <div class="mask" style="margin-top:10px"><div><span class="ink title t600">next economy.</span></div></div>
+    </div>
+
+    <!-- 25.6–30 s: the film leaves on a question (no claim about prices, rents or jobs) -->
+    <div class="block" id="question" style="top:500px">
+      <div class="mask"><div><span class="ink title t800">How will this shape</span></div></div>
+      <div class="mask" style="margin-top:10px"><div><span class="ink title t600">Abu Dhabi's</span></div></div>
+      <div class="mask" style="margin-top:10px"><div><span class="ink title t600" style="color:var(--ice)">real estate market?</span></div></div>
     </div>
   </div>
   <canvas id="grain" width="1080" height="1920"></canvas>
@@ -116,55 +123,64 @@
 'use strict';
 const W = 1080, H = 1920, FPS = 30, DURATION = 30;
 const FOCAL = 1020, PP = {x: 540, y: 1060};
+const TAU = Math.PI * 2;
 const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
 const seg = (t, a, b) => clamp01((t - a) / (b - a));
 const smooth = x => x * x * (3 - 2 * x);
 const inOutCubic = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 const outExpo = x => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
+const outCubic = x => 1 - Math.pow(1 - x, 3);
 const lerp = (a, b, k) => a + (b - a) * k;
+const frac = x => x - Math.floor(x);
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function gauss(r) { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+function gauss(r) { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * r()); }
 
 // ------------------------------------------------------------------ timeline (film seconds)
-// Mask lines: 0.6 s outExpo in (title 0.45 s to fit its 3 s window), 0.5 s inOutCubic out. Figures appear whole:
-// opacity 0 → 1 with a 16 px rise. Sources fade in with their labels and leave after their figure.
+// Mask lines: outExpo in, inOutCubic out. Figures appear whole: opacity 0 → 1 with a 16 px rise.
+// Sources arrive before their figure and leave after it.
 const T = {
-  title:  {in: 0.0, stagger: 0.04, len: 0.38, out: 3.0, outLen: 0.4},          // readable ≈ 0.46 → 3.0
+  title:  {in: 0.0, stagger: 0.04, len: 0.38, out: 3.0, outLen: 0.4},          // readable ≈ 0.4 → 3.0
   beats: [
     {id: 'b1', lab: 3.05, fig: [3.55, 3.95], out: 6.6},                        // readable 3.95 → 6.6
     {id: 'b2', lab: 7.05, fig: [7.6, 7.95], out: 10.6},                        // readable 7.95 → 10.6
     {id: 'b3', lab: 11.05, fig: [11.75, 12.1], out: 14.65},                    // split resolved 11.7; readable 12.1 → 14.65
   ],
-  ov:     {in: 15.55, stagger: 0.25, out: 24.5},                               // label + source lead each figure by 0.35 s; readable ≈ 16.9 → 24.5
-  final:  {in: 25.3, stagger: 0.12, len: 0.6},                                 // fully on ≈ 26.15, holds to 30
-  split:  [11.15, 11.7],                                                       // 95 % tint wave, done before the figure
+  ov:       {in: 15.45, stagger: 0.25, out: 20.95},                            // readable ≈ 16.35 → 20.95 (≥ 4.5 s)
+  final:    {in: 21.8, stagger: 0.12, len: 0.6, out: 25.2, outLen: 0.4},       // readable ≈ 22.65 → 25.2
+  question: {in: 25.6, stagger: 0.12, len: 0.6},                               // fully on ≈ 26.45, holds to 30
+  split:    [11.15, 11.7],
 };
-// state transitions of the one particle system: [start, stagger spread, min dur, max dur]
+// state transitions of the one particle system: [start, stagger spread, min dur, max dur, burst amplitude]
 const TR = [
-  [0.5, 1.6, 0.8, 1.1],     // 0 cloud → 1 connected structure      (done by 3.2, before US$1.5bn)
-  [6.55, 0.35, 0.6, 0.7],   // 1 → 2 compute-like lattice            (done by 7.6, before 1GW)
-  [10.5, 0.2, 0.75, 0.9],   // 2 → 3 full share field                (done by 11.6; split by 11.7, 95% at 11.75)
-  [14.7, 0.6, 0.8, 1.0],    // 3 → 4 quiet band under the overview
-  [24.6, 0.9, 1.0, 1.3],    // 4 → 5 one closing relationship: the foundation
+  [0.45, 1.5, 1.0, 1.3, 3.2],   // 0 cloud → 1 network           (done by 3.25, before US$1.5bn)
+  [6.45, 0.35, 0.75, 0.8, 3.6], // 1 → 2 lattice                 (done by 7.6, before 1GW)
+  [10.45, 0.2, 0.8, 0.95, 2.8], // 2 → 3 share sphere            (done by 11.6; split by 11.7; 95% at 11.75)
+  [14.7, 0.5, 0.9, 1.1, 3.4],   // 3 → 4 flowing wave under the overview
+  [21.0, 0.6, 1.0, 1.2, 3.0],   // 4 → 5 foundation grid
+  [24.9, 1.2, 1.2, 1.6, 1.2],   // 5 → 6 the foundation lifts off into rising light, under the question
 ];
-const HOLDS = [[0.5, 3.0], [4.0, 6.6], [8.0, 10.6], [12.1, 14.6], [16.9, 24.5], [26.2, 30.5]];
-function speedAt(t) { let s = 1; for (const [a, b] of HOLDS) { const k = smooth(seg(t, a - 0.35, a)) * (1 - smooth(seg(t, b, b + 0.35))); s = Math.min(s, 1 - 0.6 * k); } return s; }
+const HOLDS = [[0.5, 3.0], [4.0, 6.6], [8.0, 10.6], [12.1, 14.6], [16.4, 20.9], [22.7, 25.1], [26.5, 30.5]];
+function speedAt(t) { let s = 1; for (const [a, b] of HOLDS) { const k = smooth(seg(t, a - 0.35, a)) * (1 - smooth(seg(t, b, b + 0.35))); s = Math.min(s, 1 - 0.45 * k); } return s; }
 const WT_STEP = 1 / 240, WT = new Float64Array(Math.ceil(31 / WT_STEP) + 2);
 for (let i = 1; i < WT.length; i++) WT[i] = WT[i - 1] + speedAt((i - 0.5) * WT_STEP) * WT_STEP;
 function worldTime(t) { const x = Math.max(0, t) / WT_STEP, i = Math.min(WT.length - 2, Math.floor(x)); return lerp(WT[i], WT[i + 1], x - i); }
 
-// ------------------------------------------------------------------ camera: one slow continuous move
-const CAM = {p0: [-0.8, 0.3, -1.5], p1: [0.3, 0.5, 0.5], p2: [1.6, 1.5, 1.8], t0: [0.0, -2.2, 20.0], t1: [-0.6, -3.6, 20.0]};
+// ------------------------------------------------------------------ camera: one continuous orbit
+// The camera swings around the stage point (yaw −14° → +17°), rises and breathes in distance. Velocity is
+// continuous (polynomial ease with non-zero end speeds), so there is never a cut or a stop.
+const STAGE = [0, -3.3, 19];
 function camera(t) {
-  const u = clamp01(t / DURATION), a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u;
-  const p = [0, 1, 2].map(i => a * CAM.p0[i] + b * CAM.p1[i] + c * CAM.p2[i]);
-  p[0] += 0.012 * Math.sin(t * 0.83); p[1] += 0.012 * Math.sin(t * 0.61 + 1.3);
-  const tg = [0, 1, 2].map(i => lerp(CAM.t0[i], CAM.t1[i], smooth(u)));
+  const u = clamp01(t / DURATION);
+  const yaw = -0.25 + 0.55 * (0.6 * u + 0.4 * smooth(u)) + 0.035 * Math.sin(t * 0.45);
+  const dist = 21.5 - 2.2 * Math.sin(Math.PI * u) + 0.25 * Math.sin(t * 0.7);
+  const h = 2.6 + 1.4 * u + 0.2 * Math.sin(t * 0.5);
+  const p = [STAGE[0] - Math.sin(yaw) * dist, STAGE[1] + h, STAGE[2] - Math.cos(yaw) * dist];
+  const tg = [STAGE[0], STAGE[1] + 1.4 - 0.3 * u, STAGE[2]];
   let f = [tg[0] - p[0], tg[1] - p[1], tg[2] - p[2]]; const fl = Math.hypot(...f); f = f.map(v => v / fl);
   let r = [f[2], 0, -f[0]]; const rl = Math.hypot(...r); r = r.map(v => v / rl);
   const up = [f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]];
-  const roll = (0.5 * Math.PI / 180) * Math.sin(u * Math.PI * 1.3), cr = Math.cos(roll), sr = Math.sin(roll);
-  return {p, f, r: r.map((v, i) => cr * v + sr * up[i]), u: up.map((v, i) => cr * v - sr * r[i]), yaw: Math.atan2(f[0], f[2]), roll};
+  const roll = 0.012 * Math.sin(t * 0.33), cr = Math.cos(roll), sr = Math.sin(roll);
+  return {p, f, r: r.map((v, i) => cr * v + sr * up[i]), u: up.map((v, i) => cr * v - sr * r[i]), yaw, roll};
 }
 function project(cam, x, y, z, out) {
   const dx = x - cam.p[0], dy = y - cam.p[1], dz = z - cam.p[2];
@@ -173,152 +189,239 @@ function project(cam, x, y, z, out) {
   out[1] = PP.y - FOCAL * (dx * cam.u[0] + dy * cam.u[1] + dz * cam.u[2]) / zc;
   out[2] = zc; return out;
 }
-// screen point at camera depth D → world point (used to place each state where the layout needs it)
 function unproject(cam, sx, sy, D) {
   const a = (sx - PP.x) / FOCAL * D, b = (PP.y - sy) / FOCAL * D;
   return [0, 1, 2].map(i => cam.p[i] + cam.f[i] * D + cam.r[i] * a + cam.u[i] * b);
 }
+// rotate local vector v about y by angle a, then tilt about x by b
+function rotYX(v, a, b, out) {
+  const ca = Math.cos(a), sa = Math.sin(a), x = v[0] * ca + v[2] * sa, z = -v[0] * sa + v[2] * ca;
+  const cb = Math.cos(b), sb = Math.sin(b);
+  out[0] = x; out[1] = v[1] * cb - z * sb; out[2] = v[1] * sb + z * cb; return out;
+}
 
-// ------------------------------------------------------------------ states (slots), seeded once
+// ------------------------------------------------------------------ states, seeded once
+// Every state is a function of time: structures turn, material streams along links, the sphere spins.
 const N = 24000;
-const rand = mulberry32(0xF10C3);
-function linePoints(segs, n, out) {  // distribute n points along segments by length
-  const L = segs.map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])), tot = L.reduce((s, v) => s + v, 0);
-  let k = 0;
-  segs.forEach(([a, b], i) => {
-    const m = i === segs.length - 1 ? n - k : Math.round(n * L[i] / tot);
-    for (let j = 0; j < m && k < n; j++, k++) { const f = (j + 0.5) / m; out.push([lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)]); }
-  });
-  while (out.length < n) out.push(segs[0][0].slice());
-}
-const S = [];
-// 0 — dense cloud below eye level
-{
-  const c = unproject(camera(0), 540, 1250, 17), s = [];
-  for (let i = 0; i < N; i++) s.push([c[0] + gauss(rand) * 2.6, c[1] + gauss(rand) * 1.2, c[2] + gauss(rand) * 2.0]);
-  S.push({pts: s});
-}
-// 1 — connected structure: hubs linked to their nearest neighbours, material on the links
-{
-  const c = unproject(camera(5), 540, 1240, 18), hubs = [];
-  while (hubs.length < 46) {
-    const x = rand() * 2 - 1, y = rand() * 2 - 1, z = rand() * 2 - 1;
-    if (x * x + y * y + z * z > 1) continue;
-    hubs.push([c[0] + x * 8.5, c[1] + y * 3.0, c[2] + z * 5.0]);
-  }
-  const segs = [], seen = new Set();
-  hubs.forEach((h, i) => {
-    hubs.map((g, j) => [j, Math.hypot(g[0] - h[0], g[1] - h[1], g[2] - h[2])]).filter(([j]) => j !== i)
-      .sort((a, b) => a[1] - b[1]).slice(0, 3).forEach(([j]) => {
-        const key = Math.min(i, j) + '-' + Math.max(i, j);
-        if (!seen.has(key)) { seen.add(key); segs.push([h, hubs[j]]); }
-      });
-  });
-  const s = [];
-  const nh = Math.round(N * 0.18);
-  for (let i = 0; i < nh; i++) { const h = hubs[i % hubs.length]; s.push([h[0] + gauss(rand) * 0.09, h[1] + gauss(rand) * 0.09, h[2] + gauss(rand) * 0.09]); }
-  linePoints(segs, N - nh, s);
-  S.push({pts: s});
-}
-// 2 — compute-like lattice: a regular 9 × 4 × 5 frame, turned and tilted so it reads in three dimensions
-{
-  const c = unproject(camera(9), 540, 1250, 19.5), sp = 1.9, yaw = 28 * Math.PI / 180, tilt = 12 * Math.PI / 180;
-  const node = (i, j, k) => {
-    const x = (i - 4) * sp, y = (j - 1.5) * sp, z = (k - 2) * sp;
-    const y1 = y * Math.cos(tilt) - z * Math.sin(tilt), z1 = y * Math.sin(tilt) + z * Math.cos(tilt);
-    return [c[0] + x * Math.cos(yaw) + z1 * Math.sin(yaw), c[1] + y1, c[2] - x * Math.sin(yaw) + z1 * Math.cos(yaw)];
-  };
-  const segs = [], nodes = [];
-  for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 5; k++) {
-    nodes.push(node(i, j, k));
-    if (i < 8) segs.push([node(i, j, k), node(i + 1, j, k)]);
-    if (j < 3) segs.push([node(i, j, k), node(i, j + 1, k)]);
-    if (k < 4) segs.push([node(i, j, k), node(i, j, k + 1)]);
-  }
-  const s = [];
-  const nn = nodes.length * 8;
-  for (let i = 0; i < nn; i++) { const q = nodes[i % nodes.length]; s.push([q[0] + gauss(rand) * 0.04, q[1] + gauss(rand) * 0.04, q[2] + gauss(rand) * 0.04]); }
-  linePoints(segs, N - nn, s);
-  S.push({pts: s});
-}
-// 3 — full share field: 40 × 25 = 1,000 equal dots facing the camera; the last 50 in reading order are the 5 %
-const FIELD = {cols: 40, rows: 25, x0: 107, dx: 22, y0: 1040, dy: 18, depth: 16, per: N / 1000};
-{
-  const cam = camera(13), s = [], blue = [];
-  for (let d = 0; d < 1000; d++) {
-    const col = d % FIELD.cols, row = Math.floor(d / FIELD.cols);
-    const w = unproject(cam, FIELD.x0 + col * FIELD.dx, FIELD.y0 + row * FIELD.dy, FIELD.depth);
-    for (let k = 0; k < FIELD.per; k++) { s.push(w); blue.push(d < 950 ? 1 : 0); }
-  }
-  S.push({pts: s, blue, dotOf: s.map((_, i) => Math.floor(i / FIELD.per))});
-}
-// 4 — quiet band under the overview rows
-{
-  const cam = camera(20), s = [];
-  for (let i = 0; i < N; i++) s.push(unproject(cam, 60 + rand() * 960, 1300 + rand() * 120, 13 + rand() * 12));
-  S.push({pts: s});
-}
-// 5 — one closing relationship: a single connected foundation grid under the last line
-{
-  const cam = camera(28), segs = [];
-  const yF = cam.p[1] - 5.2;
-  for (let z = 8; z <= 40; z += 2.4) segs.push([[-18, yF, z], [18, yF, z]]);
-  for (let x = -18; x <= 18; x += 2.4) segs.push([[x, yF, 8], [x, yF, 40]]);
-  const s = []; linePoints(segs, N, s);
-  S.push({pts: s});
-}
-// Slot assignment: sort each state's slots into 40 screen-x bands, by y within a band, and give slot i to
-// particle i in every state, so each particle keeps a coherent place and moves locally between states.
-{
-  const cam = camera(8), tmp = [0, 0, 0];
-  for (const st of S) {
-    const idx = st.pts.map((p, i) => { project(cam, p[0], p[1], p[2], tmp); return [i, Math.floor(clamp01(tmp[0] / W) * 39.999) * 1e5 + clamp01(tmp[1] / H) * 9e4]; }).sort((a, b) => a[1] - b[1]).map(a => a[0]);
-    st.pts = idx.map(i => st.pts[i]);
-    if (st.blue) { st.blue = idx.map(i => st.blue[i]); st.dotOf = idx.map(i => st.dotOf[i]); }
-  }
-}
-// per-particle seeded parameters
-const PS = {ph: new Float32Array(N), bright: new Float32Array(N), t0: [], dur: []};
-for (let i = 0; i < N; i++) { PS.ph[i] = rand() * Math.PI * 2; PS.bright[i] = 0.6 + 0.4 * Math.pow(rand(), 1.8); }
-const tmpX = [0, 0, 0];
-for (let k = 0; k < TR.length; k++) {
-  const [a, spread, d0, d1] = TR[k], t0 = new Float32Array(N), du = new Float32Array(N), st = S[k + 1];
-  for (let i = 0; i < N; i++) {
-    project(camera(a), st.pts[i][0], st.pts[i][1], st.pts[i][2], tmpX);
-    t0[i] = a + spread * (0.55 * clamp01(tmpX[0] / W) + 0.45 * rand());
-    du[i] = lerp(d0, d1, rand());
-  }
-  PS.t0.push(t0); PS.dur.push(du);
-}
-// split wave: each 95 % dot turns Ice Blue in reading order across T.split
-function splitAt(i, t) { const d = S[3].dotOf[i]; const s = T.split[0] + (T.split[1] - T.split[0] - 0.2) * (d / 1000); return smooth(seg(t, s, s + 0.2)); }
+const rand = mulberry32(0xF10C4);
+const _r = [0, 0, 0];
 
-// settled position of particle i in state k at world time wt (small breathing; the field and the cloud differ)
-function statePos(k, i, wt, out) {
-  const p = S[k].pts[i], ph = PS.ph[i];
-  if (k === 0) { out[0] = p[0] + 0.3 * Math.sin(wt * 0.31 + ph) + 0.08 * wt; out[1] = p[1] + 0.22 * Math.sin(wt * 0.27 + ph * 1.7); out[2] = p[2] + 0.3 * Math.sin(wt * 0.23 + ph * 2.3); return; }
-  const b = k === 3 ? 0 : k === 4 ? 0.12 : 0.02;
-  out[0] = p[0] + b * Math.sin(wt * 0.9 + ph); out[1] = p[1] + b * Math.sin(wt * 0.77 + ph * 1.3); out[2] = p[2];
+// 0 — dense cloud below eye level, churning (turbulent, not a vortex)
+const S0 = {c: unproject(camera(0.5), 540, 1270, 21), base: []};
+for (let i = 0; i < N; i++) S0.base.push([gauss(rand) * 3.0, gauss(rand) * 1.3, gauss(rand) * 2.4]);
+
+// 1 — connected network: 46 hubs, each linked to its 3 nearest; material streams along the links in pulses
+const S1 = {c: unproject(camera(5), 540, 1250, 21.5), hubs: [], links: [], slot: []};
+while (S1.hubs.length < 46) {
+  const x = rand() * 2 - 1, y = rand() * 2 - 1, z = rand() * 2 - 1;
+  if (x * x + y * y + z * z <= 1) S1.hubs.push([x * 8.0, y * 3.0, z * 5.5]);
 }
-// position + state weights for particle i at time t
+{
+  const seen = new Set();
+  S1.hubs.forEach((h, i) => S1.hubs.map((g, j) => [j, Math.hypot(g[0] - h[0], g[1] - h[1], g[2] - h[2])]).filter(([j]) => j !== i)
+    .sort((a, b) => a[1] - b[1]).slice(0, 3).forEach(([j]) => { const k = Math.min(i, j) + '-' + Math.max(i, j); if (!seen.has(k)) { seen.add(k); S1.links.push([i, j]); } }));
+  const nh = Math.round(N * 0.16);
+  for (let i = 0; i < nh; i++) S1.slot.push({hub: i % S1.hubs.length, o: [gauss(rand) * 0.12, gauss(rand) * 0.12, gauss(rand) * 0.12], ph: rand() * TAU});
+  const L = S1.links.map(([a, b]) => Math.hypot(...[0, 1, 2].map(k => S1.hubs[b][k] - S1.hubs[a][k]))), tot = L.reduce((s, v) => s + v, 0);
+  let k = 0;
+  S1.links.forEach((lk, li) => { const m = li === S1.links.length - 1 ? N - nh - k : Math.round((N - nh) * L[li] / tot);
+    for (let j = 0; j < m; j++, k++) S1.slot.push({link: li, f0: (j + rand() * 0.5) / m, dir: li % 2 ? 1 : -1}); });
+}
+
+// 2 — compute-like lattice: 9 × 4 × 5 frame, turning; material streams along every edge, a scan plane sweeps through
+const S2 = {c: unproject(camera(9), 540, 1250, 21.5), sp: 1.9, edges: [], nodes: [], slot: []};
+{
+  const node = (i, j, k) => [(i - 4) * S2.sp, (j - 1.5) * S2.sp, (k - 2) * S2.sp];
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 5; k++) {
+    S2.nodes.push(node(i, j, k));
+    if (i < 8) S2.edges.push([node(i, j, k), node(i + 1, j, k)]);
+    if (j < 3) S2.edges.push([node(i, j, k), node(i, j + 1, k)]);
+    if (k < 4) S2.edges.push([node(i, j, k), node(i, j, k + 1)]);
+  }
+  const nn = S2.nodes.length * 6;
+  for (let i = 0; i < nn; i++) S2.slot.push({node: i % S2.nodes.length, o: [gauss(rand) * 0.05, gauss(rand) * 0.05, gauss(rand) * 0.05]});
+  const per = Math.floor((N - nn) / S2.edges.length);
+  for (let e = 0; e < S2.edges.length; e++) for (let j = 0; j < per; j++) S2.slot.push({edge: e, f0: (j + 0.5) / per, sp: (e % 3 === 0 ? 0.32 : 0.2) * (e % 2 ? 1 : -1)});
+  while (S2.slot.length < N) S2.slot.push({node: S2.slot.length % S2.nodes.length, o: [0, 0, 0]});
+}
+
+// 3 — share sphere: 1,000 equal dots on a Fibonacci sphere, spinning about an axis through the 5 % cap, so the
+// 50 white dots stay in view as a cap while the 950 Ice Blue dots turn. 24 coincident particles per dot.
+const S3 = {c: unproject(camera(13), 540, 1268, 19), R: 3.55, axis: null, dots: [], per: N / 1000};
+{
+  const ax = [0.45, 0.3, -0.84], al = Math.hypot(...ax); S3.axis = ax.map(v => v / al);
+  const pts = [];
+  for (let d = 0; d < 1000; d++) {
+    const y = 1 - 2 * (d + 0.5) / 1000, rr = Math.sqrt(1 - y * y), th = d * Math.PI * (3 - Math.sqrt(5));
+    pts.push([Math.cos(th) * rr, y, Math.sin(th) * rr]);
+  }
+  // the 50 dots closest to the axis pole are the 5 %
+  const order = pts.map((p, d) => [d, p[0] * S3.axis[0] + p[1] * S3.axis[1] + p[2] * S3.axis[2]]).sort((a, b) => b[1] - a[1]);
+  const white = new Set(order.slice(0, 50).map(a => a[0]));
+  S3.dots = pts.map((p, d) => ({p, blue: !white.has(d)}));
+}
+function rotAxis(v, k, a, out) {  // Rodrigues
+  const c = Math.cos(a), s = Math.sin(a), d = v[0] * k[0] + v[1] * k[1] + v[2] * k[2];
+  const cx = k[1] * v[2] - k[2] * v[1], cy = k[2] * v[0] - k[0] * v[2], cz = k[0] * v[1] - k[1] * v[0];
+  out[0] = v[0] * c + cx * s + k[0] * d * (1 - c); out[1] = v[1] * c + cy * s + k[1] * d * (1 - c); out[2] = v[2] * c + cz * s + k[2] * d * (1 - c); return out;
+}
+
+// 4 — flowing wave surface under the overview rows
+const S4 = {c: unproject(camera(18), 540, 1385, 20), slot: []};
+for (let i = 0; i < N; i++) S4.slot.push({u: rand() * 2 - 1, v: rand() * 2 - 1});
+
+// 5 — one closing relationship: a connected foundation grid; light runs along its lines
+// 6 — under the closing question, columns of light rise from grid intersections; the rest of the grid stays lit
+const S5 = {y: null, lines: [], slot: [], beams: []};
+{
+  const cam = camera(23.5); S5.y = cam.p[1] - 6.2;
+  for (let z = 10; z <= 42; z += 2.4) S5.lines.push([[-20, z], [20, z]]);
+  for (let x = -20; x <= 20; x += 2.4) S5.lines.push([[x, 10], [x, 42]]);
+  const per = Math.floor(N / S5.lines.length);
+  for (let l = 0; l < S5.lines.length; l++) for (let j = 0; j < per; j++) S5.slot.push({line: l, f0: (j + 0.5) / per, sp: (l % 2 ? 0.035 : -0.035), rise: 0.6 + rand() * 2.4, ph: rand() * TAU});
+  while (S5.slot.length < N) S5.slot.push({...S5.slot[S5.slot.length % 100]});
+  // 42 beams on intersections, weighted toward the middle distance; heights vary
+  const xs = [], zs = []; for (let x = -20; x <= 20.01; x += 2.4) xs.push(x); for (let z = 10; z <= 42.01; z += 2.4) zs.push(z);
+  while (S5.beams.length < 42) {
+    const x = xs[Math.floor(rand() * xs.length)], z = zs[Math.floor(rand() * zs.length)];
+    if (Math.abs(x) > 14 || z > 34 || rand() > 0.75 || S5.beams.some(b => b.x === x && b.z === z)) continue;
+    S5.beams.push({x, z, h: 4 + rand() * 9, sp: 0.5 + rand() * 0.6});
+  }
+}
+
+// ------------------------------------------------------------------ state positions (pure in t / world time)
+const STATE_CENTER = [S0.c, S1.c, S2.c, S3.c, S4.c, [STAGE[0], S5.y, 24], [STAGE[0], S5.y + 3, 24]];
+let _glow = 1, _depthFix = 0, _blue = 0;
+const SL = [null, [], [], [], [], [], []];   // per-state slot index for particle i (after band sorting)
+function statePos(k, i, t, wt, out) {
+  _glow = 1; _depthFix = 0;
+  if (k === 0) {
+    const b = S0.base[i], ph = b[0] * 0.7 + b[2] * 0.5;
+    const a = 0.12 * wt;
+    rotYX([b[0] + 0.7 * Math.sin(wt * 0.9 + b[1] * 1.3 + ph), b[1] + 0.45 * Math.sin(wt * 1.1 + b[0] * 0.8), b[2] + 0.7 * Math.cos(wt * 0.8 + b[1] * 1.1 - ph)], a, 0, _r);
+    out[0] = S0.c[0] + _r[0]; out[1] = S0.c[1] + _r[1]; out[2] = S0.c[2] + _r[2]; return;
+  }
+  if (k === 1) {
+    const s = S1.slot[SL[1][i]], ang = 0.28 * wt - 0.6, tilt = 0.18 * Math.sin(wt * 0.35);
+    let v;
+    if (s.hub !== undefined) {
+      const h = S1.hubs[s.hub];
+      v = [h[0] + s.o[0] + 0.1 * Math.sin(wt * 2 + s.ph), h[1] + s.o[1] + 0.1 * Math.cos(wt * 2.3 + s.ph), h[2] + s.o[2]];
+      _glow = 1.3;
+    } else {
+      const [a, b] = S1.links[s.link], f = frac(s.f0 + s.dir * 0.22 * wt);
+      const A = S1.hubs[a], B = S1.hubs[b];
+      v = [lerp(A[0], B[0], f), lerp(A[1], B[1], f), lerp(A[2], B[2], f)];
+      _glow = 1 + 2.2 * Math.pow(Math.max(0, Math.cos(TAU * (f * 1.5 - 0.9 * wt))), 10);  // packets travelling the links
+    }
+    rotYX(v, ang, tilt, _r);
+    out[0] = S1.c[0] + _r[0]; out[1] = S1.c[1] + _r[1]; out[2] = S1.c[2] + _r[2]; return;
+  }
+  if (k === 2) {
+    const s = S2.slot[SL[2][i]], ang = 0.5 + 0.24 * (wt - 9), tilt = 0.2 + 0.08 * Math.sin(wt * 0.4);
+    let v;
+    if (s.edge !== undefined) {
+      const [A, B] = S2.edges[s.edge], f = frac(s.f0 + s.sp * wt);
+      v = [lerp(A[0], B[0], f), lerp(A[1], B[1], f), lerp(A[2], B[2], f)];
+    } else { const q = S2.nodes[s.node]; v = [q[0] + s.o[0], q[1] + s.o[1], q[2] + s.o[2]]; _glow = 1.4; }
+    // scan plane sweeping along the frame's long axis
+    const scan = -9 + 18 * frac(wt * 0.32);
+    _glow *= 1 + 1.6 * Math.exp(-Math.pow(v[0] - scan, 2) / 0.5);
+    rotYX(v, ang, tilt, _r);
+    out[0] = S2.c[0] + _r[0]; out[1] = S2.c[1] + _r[1]; out[2] = S2.c[2] + _r[2]; return;
+  }
+  if (k === 3) {
+    const d = S3.dots[Math.floor(SL[3][i] / S3.per)], R = S3.R * (1 + 0.015 * Math.sin(wt * 1.7));
+    rotAxis(d.p, S3.axis, 0.55 * wt, _r);
+    out[0] = S3.c[0] + _r[0] * R; out[1] = S3.c[1] + _r[1] * R; out[2] = S3.c[2] + _r[2] * R;
+    _depthFix = 1; return;
+  }
+  if (k === 4) {
+    const s = S4.slot[SL[4][i]], x = s.u * 12, z = s.v * 6;
+    const y = 0.75 * Math.sin(0.55 * x + 1.5 * wt) * Math.cos(0.45 * z - 0.9 * wt) + 0.35 * Math.sin(0.9 * z + 1.1 * wt + 0.3 * x);
+    _glow = 1 + 0.9 * Math.max(0, y);
+    out[0] = S4.c[0] + x; out[1] = S4.c[1] + y; out[2] = S4.c[2] + z; return;
+  }
+  const s = S5.slot[SL[5][i]], ln = S5.lines[s.line], f = frac(s.f0 + s.sp * wt);
+  const x = lerp(ln[0][0], ln[1][0], f), z = lerp(ln[0][1], ln[1][1], f);
+  // light running along the lines in waves toward the horizon
+  _glow = 1 + 1.4 * Math.pow(Math.max(0, Math.cos(0.32 * z - 2.2 * wt)), 12);
+  if (k === 5 || SL[5][i] % 100 >= 55) { out[0] = x; out[1] = S5.y; out[2] = z; return; }
+  // 6: this particle streams up one of the beams, looping from the grid to the beam's top
+  const bm = S5.beams[SL[5][i] % S5.beams.length], hf = frac(s.f0 * 7.3 + bm.sp * 0.35 * wt);
+  const hgt = bm.h * hf, sw = 0.06 * Math.sin(wt * 3 + s.ph);
+  out[0] = bm.x + sw + 0.05 * Math.cos(s.ph * 3); out[1] = S5.y + hgt; out[2] = bm.z + 0.05 * Math.sin(s.ph * 3);
+  _glow = 1.8 * (1 - smooth(clamp01((hf - 0.65) / 0.35))) * (0.6 + 0.4 * (1 - hf));
+}
+
+// Slot assignment: each state's slots are sorted into 40 screen-x bands, by y within a band, at that state's own
+// moment; particle i takes slot i in every state, so each particle keeps a coherent place and travels locally.
+{
+  const tmp = [0, 0, 0], ident = Array.from({length: N}, (_, i) => i);
+  const sizes = [N, S1.slot.length, S2.slot.length, N, N, N, N];
+  for (let k = 1; k <= 6; k++) {
+    SL[k] = ident.slice();
+    if (k === 6) { SL[6] = SL[5]; continue; }
+    const tm = [0, 5, 9, 13, 18, 23.5][k], cam = camera(tm), wt = worldTime(tm);
+    const keyed = [];
+    for (let i = 0; i < sizes[k]; i++) { statePos(k, i, tm, wt, tmp); project(cam, tmp[0], tmp[1], tmp[2], tmp); keyed.push([i, Math.floor(clamp01(tmp[0] / W) * 39.999) * 1e5 + clamp01(tmp[1] / H) * 9e4]); }
+    keyed.sort((a, b) => a[1] - b[1]);
+    SL[k] = keyed.map(a => a[0]);
+  }
+  // state 0 order: the same banding at frame 0
+  const cam = camera(0), keyed = [];
+  for (let i = 0; i < N; i++) { const b = S0.base[i]; project(cam, S0.c[0] + b[0], S0.c[1] + b[1], S0.c[2] + b[2], tmp); keyed.push([i, Math.floor(clamp01(tmp[0] / W) * 39.999) * 1e5 + clamp01(tmp[1] / H) * 9e4]); }
+  keyed.sort((a, b) => a[1] - b[1]);
+  const perm = keyed.map(a => a[0]); S0.base = perm.map(i => S0.base[i]);
+}
+const IS_BLUE = new Uint8Array(N), DOT_OF = new Uint16Array(N);
+for (let i = 0; i < N; i++) { const d = Math.floor(SL[3][i] / S3.per); DOT_OF[i] = d; IS_BLUE[i] = S3.dots[d].blue ? 1 : 0; }
+
+// per-particle seeded parameters
+const PS = {bright: new Float32Array(N), t0: [], dur: [], kick: []};
+for (let i = 0; i < N; i++) PS.bright[i] = 0.6 + 0.4 * Math.pow(rand(), 1.8);
+{
+  const tmpX = [0, 0, 0];
+  for (let k = 0; k < TR.length; k++) {
+    const [a, spread, d0, d1] = TR[k], t0 = new Float32Array(N), du = new Float32Array(N), kick = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      statePos(k + 1, i, a, worldTime(a), tmpX); project(camera(a), tmpX[0], tmpX[1], tmpX[2], tmpX);
+      // the wave of change starts at the centre of the frame and runs outward
+      const off = Math.min(1, Math.abs(tmpX[0] - 540) / 540);
+      t0[i] = a + spread * (0.6 * off + 0.4 * rand());
+      du[i] = lerp(d0, d1, rand());
+      const g = [gauss(rand), gauss(rand), gauss(rand)];
+      kick[i * 3] = g[0] * 0.35; kick[i * 3 + 1] = g[1] * 0.35 + 0.25; kick[i * 3 + 2] = g[2] * 0.35;
+    }
+    PS.t0.push(t0); PS.dur.push(du); PS.kick.push(kick);
+  }
+}
+function splitAt(i, t) { const d = DOT_OF[i]; const s = T.split[0] + (T.split[1] - T.split[0] - 0.2) * (d / 1000); return smooth(seg(t, s, s + 0.2)); }
+
+// Position at t: settled in a state, or mid-flight in a burst transition. A burst throws each particle outward
+// from the old structure's centre (plus its own seeded kick), then pulls it into the new shape.
 const POS = [0, 0, 0], _A = [0, 0, 0], _B = [0, 0, 0];
-let _from = 0, _to = 0, _e = 0, _landAge = 9;
+let _from = 0, _to = 0, _e = 1, _landAge = 9, _glowOut = 1, _depthOut = 0, _flight = 0;
 function particleAt(i, t, wt) {
   let k = 0;
   while (k < TR.length && t >= PS.t0[k][i]) k++;
-  // k transitions have started; the last one (k-1) may be in progress
-  if (k === 0) { statePos(0, i, wt, POS); _from = _to = 0; _e = 1; _landAge = 9; return; }
+  if (k === 0) { statePos(0, i, t, wt, POS); _from = _to = 0; _e = 1; _landAge = 9; _glowOut = 1; _depthOut = 0; _flight = 0; return; }
   const j = k - 1, u = seg(t, PS.t0[j][i], PS.t0[j][i] + PS.dur[j][i]);
-  _from = j; _to = j + 1; _e = inOutCubic(u); _landAge = t - (PS.t0[j][i] + PS.dur[j][i]);
-  statePos(_to, i, wt, _B);
-  if (u >= 1) { POS[0] = _B[0]; POS[1] = _B[1]; POS[2] = _B[2]; return; }
-  statePos(_from, i, wt, _A);
-  const lift = (_to === 3 || _from === 3 ? 0 : 0.4) * Math.sin(Math.PI * _e);   // no arc into or out of the flat field
-  POS[0] = lerp(_A[0], _B[0], _e); POS[1] = lerp(_A[1], _B[1], _e) + lift; POS[2] = lerp(_A[2], _B[2], _e);
+  _from = j; _to = j + 1; _landAge = t - (PS.t0[j][i] + PS.dur[j][i]);
+  statePos(_to, i, t, wt, _B); const gB = _glow, dB = _depthFix;
+  if (u >= 1) { POS[0] = _B[0]; POS[1] = _B[1]; POS[2] = _B[2]; _e = 1; _glowOut = gB; _depthOut = dB; _flight = 0; return; }
+  statePos(_from, i, t, wt, _A); const gA = _glow, dA = _depthFix;
+  const e = inOutCubic(u); _e = e; _flight = Math.sin(Math.PI * u);
+  const C = STATE_CENTER[_from], amp = TR[j][4] * Math.sin(Math.PI * Math.pow(u, 0.8));
+  let dx = _A[0] - C[0], dy = _A[1] - C[1], dz = _A[2] - C[2]; const dl = Math.hypot(dx, dy, dz) + 0.5;
+  const kk = PS.kick[j];
+  dx = dx / dl + kk[i * 3]; dy = dy / dl + kk[i * 3 + 1]; dz = dz / dl + kk[i * 3 + 2];
+  POS[0] = lerp(_A[0], _B[0], e) + dx * amp; POS[1] = lerp(_A[1], _B[1], e) + dy * amp; POS[2] = lerp(_A[2], _B[2], e) + dz * amp;
+  _glowOut = lerp(gA, gB, e); _depthOut = lerp(dA, dB, e);
 }
-// per particle, by state. Coincident particles in one stroke bucket paint once, so a field dot (24 stacked
+// per particle, by state. Coincident particles in one stroke bucket paint once, so a sphere dot (24 stacked
 // particles) takes its full alpha from a single particle.
-const ALPHA = [0.2, 0.4, 0.45, 0.85, 0.08, 0.3];
+const ALPHA = [0.22, 0.34, 0.36, 0.85, 0.2, 0.3, 0.36];
 
 // ------------------------------------------------------------------ text
 const $ = id => document.getElementById(id);
@@ -346,7 +449,6 @@ function beat(b, t) {
   const el = $(b.id); let v = 0;
   el.querySelectorAll('.mask').forEach((m, i) => { v = Math.max(v, setMask(m, seg(t, b.lab + i * 0.12, b.lab + i * 0.12 + 0.6), seg(t, b.out + 0.05 + i * 0.05, b.out + 0.55 + i * 0.05))); });
   v = Math.max(v, setFig(el.querySelector('.fig'), b.fig, b.out, t));
-  // source: on with the labels, off only after the figure has gone
   // in after the previous source has gone (b.lab + 0.3), out once the figure has fully exited (b.out + 0.5)
   const so = smooth(seg(t, b.lab + 0.3, b.lab + 0.6)) * (1 - smooth(seg(t, b.out + 0.5, b.out + 0.75)));
   el.querySelector('.src').style.opacity = so.toFixed(4);
@@ -359,11 +461,10 @@ function overview(t) {
     const s = T.ov.in + r * T.ov.stagger;
     v = Math.max(v, setFig(row.querySelector('.fig'), [s, s + 0.4], T.ov.out, t));
     // label and source arrive before the figure and leave after it, so a figure is never on screen without its source
-    row.querySelectorAll('.mask').forEach((m, i) => { const a = s - 0.35 + i * 0.12, o = T.ov.out + 0.5 + i * 0.05; v = Math.max(v, setMask(m, seg(t, a, a + 0.6), seg(t, o, o + 0.45))); });
+    row.querySelectorAll('.mask').forEach((m, i) => { const a = s - 0.35 + i * 0.12, o = T.ov.out + 0.35 + i * 0.05; v = Math.max(v, setMask(m, seg(t, a, a + 0.6), seg(t, o, o + 0.45))); });
   });
   setShown(el, v > 0); return v;
 }
-// logo: official SVG, ink width 113 px, ink top-left at (96, 226)
 const LOGO = {viewW: 342, viewH: 144, inkL: 24.0, inkR: 317.58, xTop: 40.43};
 { const u = 113 / (LOGO.inkR - LOGO.inkL), el = $('logo');
   el.style.width = (LOGO.viewW * u) + 'px'; el.style.height = (LOGO.viewH * u) + 'px';
@@ -375,9 +476,9 @@ const bloom = document.createElement('canvas'); bloom.width = W / 4; bloom.heigh
 const layer = document.createElement('canvas'); layer.width = W; layer.height = H; const lctx = layer.getContext('2d');
 const A_LEVELS = [0.03, 0.05, 0.08, 0.13, 0.2, 0.3, 0.45, 0.62, 0.85];
 const S_LEVELS = [1.0, 1.4, 2.0, 2.8, 3.8, 5.2];
-const COLORS = ['#ffffff', '#AABCFF'];
+const COLORS = ['#ffffff', '#AABCFF', '#E0ADF9'];   // white, Ice Blue (the share), Soft Violet (the remainder; spec §5)
 const NB = A_LEVELS.length * S_LEVELS.length;
-const paths = new Array(NB * 2);
+const paths = new Array(NB * 3);
 function nearestIdx(levels, v) { let bi = 0, bd = 1e9; for (let i = 0; i < levels.length; i++) { const d = Math.abs(levels[i] - v); if (d < bd) { bd = d; bi = i; } } return bi; }
 const grainTiles = [];
 { const g = mulberry32(0x6A1);
@@ -395,7 +496,7 @@ function keepOut(rects, x, y) {
   }
   return m;
 }
-const SHUTTER = 0.55 / FPS;
+const SHUTTER = 1.0 / FPS;   // longer light trails than the house 0.55 frame, for a more kinetic read
 const stats = {};
 window.renderAt = function renderAt(t) {
   t = Math.max(0, Math.min(DURATION, t));
@@ -408,7 +509,8 @@ window.renderAt = function renderAt(t) {
   T.beats.forEach(b => { vis[b.id] = beat(b, t); });
   vis.ov = overview(t);
   vis.final = linesBlock('final', T.final, t);
-  const parX = Math.max(-10, Math.min(10, -Math.sin(cam.yaw) * 65)), parY = Math.sin(cam.roll) * 60;
+  vis.question = linesBlock('question', T.question, t);
+  const parX = Math.max(-10, Math.min(10, -Math.sin(cam.yaw) * 30)), parY = Math.sin(cam.roll) * 60;
   $('text').style.transform = `translate(${parX.toFixed(2)}px, ${parY.toFixed(2)}px)`;
   const rects = [{x0: 96, x1: 209, y0: 222, y1: 254, v: 1}], glyph = [];
   for (const id in vis) {
@@ -427,39 +529,38 @@ window.renderAt = function renderAt(t) {
   // ---------------- particles
   for (let i = 0; i < paths.length; i++) paths[i] = new Path2D();
   const a = [0, 0, 0], b = [0, 0, 0];
-  let inGlyph = 0, drawn = 0, blueDots = new Set(), whiteDots = new Set();
-  const fieldCam = camera(13);
+  let inGlyph = 0, drawn = 0; const blueDots = new Set(), whiteDots = new Set();
+  const sphereZ = project(cam, S3.c[0], S3.c[1], S3.c[2], [0, 0, 0])[2];
   for (let i = 0; i < N; i++) {
     particleAt(i, t, wt);
-    const from = _from, to = _to, e = _e, landAge = _landAge;
+    const from = _from, to = _to, e = _e, landAge = _landAge, glow = _glowOut, flight = _flight;
     project(cam, POS[0], POS[1], POS[2], a);
-    if (a[2] < 0.9 || a[0] < -40 || a[0] > W + 40 || a[1] < -40 || a[1] > H + 40) continue;
+    if (a[2] < 0.9 || a[0] < -60 || a[0] > W + 60 || a[1] < -60 || a[1] > H + 60) continue;
     particleAt(i, tp, wtPrev); project(camPrev, POS[0], POS[1], POS[2], b);
     const z = a[2];
-    // field weight (state 3): fixed equal dot size, no depth fade, uniform alpha
+    // sphere weight (state 3): fixed equal dot size; dots on the far side are drawn quieter, same size
     const fw = (to === 3 ? e : 0) + (from === 3 ? 1 - e : 0);
-    const dFade = lerp(smooth(seg(z, 0.9, 3.0)) * lerp(1, 0.4, smooth(seg(z, 16, 38))), 1, fw);
-    // the field's full alpha only applies once its 24 particles coincide; in flight they stay at the other state's level
+    const backShade = fw > 0 ? lerp(1, z > sphereZ ? 0.28 : 1, fw) : 1;
+    const dFade = lerp(smooth(seg(z, 0.9, 3.0)) * lerp(1, 0.4, smooth(seg(z, 18, 42))), 1, fw);
     const eA = to === 3 ? Math.pow(e, 24) : from === 3 ? 1 - Math.pow(1 - e, 24) : e;
     const base = lerp(ALPHA[from], ALPHA[to], eA);
-    const isBlue = S[3].blue[i] ? 1 : 0;
-    // in the field, the 5 % stays visible but quieter; blue tint follows the split wave
-    const tint = isBlue ? (to === 3 ? splitAt(i, t) : from === 3 ? 1 - e : 0) : 0;
-    const fieldWhiteDim = !isBlue ? lerp(1, 0.55, fw) : 1;
-    let alpha = lerp(PS.bright[i], 1, fw) * base * dFade * fieldWhiteDim;
-    const flash = landAge >= 0 && landAge < 0.35 && to !== 3 ? 1 - landAge / 0.35 : 0;
-    alpha *= (1 + 0.9 * flash) * (1 - 0.85 * Math.sin(Math.PI * e));   // particles dim while in flight between states
-    if (to === 3) alpha *= lerp(0.3, 1, Math.pow(e, 24));   // converging field material stays quiet until each dot has formed
+    const isBlue = IS_BLUE[i];
+    const tint = to === 3 ? splitAt(i, t) : from === 3 ? 1 - e : 0;   // the split wave colours both groups
+    const whiteDim = !isBlue ? lerp(1, 1.0, fw) : 1;   // the 5 %: same size, Soft Violet (spec §5 remainder colour), visible against the Ice Blue 95 %
+    let alpha = lerp(PS.bright[i], 1, fw) * base * dFade * whiteDim * backShade * lerp(glow, 1, fw);
+    const flash = landAge >= 0 && landAge < 0.4 && to !== 3 ? 1 - landAge / 0.4 : 0;
+    alpha *= (1 + 1.2 * flash) * (1 - 0.55 * flight);
+    if (to === 3) alpha *= lerp(0.3, 1, Math.pow(e, 24));
     alpha *= keepOut(rects, a[0], a[1]);
     if (alpha < 0.012) continue;
-    const size = lerp(Math.min(3.2, Math.max(1.0, 22 / z)), 5.2, fw) * (1 + 0.6 * flash);
-    const ci = tint > 0.5 ? 1 : 0;
+    const size = lerp(Math.min(3.4, Math.max(1.0, 24 / z)), 5.2, fw) * (1 + 0.8 * flash);
+    const ci = tint > 0.5 ? (isBlue ? 1 : 2) : 0;
     const path = paths[ci * NB + nearestIdx(A_LEVELS, Math.min(0.85, alpha)) * S_LEVELS.length + nearestIdx(S_LEVELS, size)];
     let dx = a[0] - b[0], dy = a[1] - b[1];
     if (dx * dx + dy * dy < 0.04) { dx = 0.1; dy = 0; }
     path.moveTo(a[0] - dx, a[1] - dy); path.lineTo(a[0], a[1]);
     drawn++;
-    if (fw > 0.999) (ci ? blueDots : whiteDots).add(S[3].dotOf[i]);
+    if (fw > 0.999) (ci === 1 ? blueDots : whiteDots).add(DOT_OF[i]);   // 'white' here = the 5 % remainder
     for (const g of glyph) if (alpha > 0.03 && a[0] > g.x0 && a[0] < g.x1 && a[1] > g.y0 && a[1] < g.y1) { inGlyph++; break; }
   }
   stats.t = t; stats.drawn = drawn; stats.inGlyph = inGlyph; stats.particles = N;
@@ -467,17 +568,31 @@ window.renderAt = function renderAt(t) {
 
   lctx.globalCompositeOperation = 'source-over'; lctx.globalAlpha = 1; lctx.clearRect(0, 0, W, H);
   lctx.globalCompositeOperation = 'lighter'; lctx.lineCap = 'round';
-  for (let c = 0; c < 2; c++) { lctx.strokeStyle = COLORS[c];
+  // shockwave ring at the start of each transition: an Ice Blue ring expanding from the old structure's centre
+  const ringP = [0, 0, 0];
+  TR.forEach(([ts], k) => {
+    const age = t - ts; if (age < 0 || age > 1.3) return;
+    project(cam, STATE_CENTER[k][0], STATE_CENTER[k][1], STATE_CENTER[k][2], ringP);
+    const r = 40 + 720 * outCubic(age / 1.3), al = 0.42 * (1 - age / 1.3);
+    lctx.globalAlpha = al; lctx.strokeStyle = '#AABCFF'; lctx.lineWidth = 2.5;
+    lctx.beginPath(); lctx.ellipse(ringP[0], ringP[1], r, r * 0.34, 0, 0, TAU); lctx.stroke();
+    lctx.globalAlpha = al * 0.4; lctx.lineWidth = 1.2;
+    lctx.beginPath(); lctx.ellipse(ringP[0], ringP[1], r * 0.7, r * 0.7 * 0.34, 0, 0, TAU); lctx.stroke();
+  });
+  for (let c = 0; c < 3; c++) { lctx.strokeStyle = COLORS[c];
     for (let ai = 0; ai < A_LEVELS.length; ai++) for (let si = 0; si < S_LEVELS.length; si++) {
       lctx.globalAlpha = A_LEVELS[ai]; lctx.lineWidth = S_LEVELS[si]; lctx.stroke(paths[c * NB + ai * S_LEVELS.length + si]); } }
+  // the rings and particles never cross letters: clear the keep-out cores on the light layer
+  lctx.globalCompositeOperation = 'destination-out'; lctx.globalAlpha = 1; lctx.fillStyle = '#000';
+  for (const r of rects) if (r.v > 0.3) lctx.fillRect(r.x0 - 10, r.y0 - 6, r.x1 - r.x0 + 20, r.y1 - r.y0 + 12);
   bctx.globalCompositeOperation = 'copy'; bctx.filter = 'blur(6px)'; bctx.drawImage(layer, 0, 0, W / 4, H / 4); bctx.filter = 'none';
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  const atm = 0.075 * smooth(seg(t, 0, 2));
-  const g = ctx.createRadialGradient(540, 1280, 0, 540, 1280, 900);
+  const atm = (0.075 + 0.03 * Math.sin(t * 0.8)) * smooth(seg(t, 0, 2));
+  const g = ctx.createRadialGradient(540, 1290, 0, 540, 1290, 950);
   g.addColorStop(0, `rgba(170,188,255,${atm})`); g.addColorStop(0.45, `rgba(170,188,255,${atm / 3})`); g.addColorStop(1, 'rgba(170,188,255,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(layer, 0, 0);
-  ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.75; ctx.drawImage(bloom, 0, 0, W, H);
+  ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.85; ctx.drawImage(bloom, 0, 0, W, H);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   gctx.fillStyle = gctx.createPattern(grainTiles[Math.round(t * FPS) % 4], 'repeat'); gctx.fillRect(0, 0, W, H);
   return stats;
@@ -494,7 +609,7 @@ window.sceneReady = (async () => {
   // line heights for the masked reveals, measured once while every block is still laid out
   for (const el of document.querySelectorAll('.mask > div')) { el._h = el.offsetHeight; if (!(el._h > 0)) throw new Error('unmeasured mask line'); }
   renderAt(0);
-  return {particles: N, fieldDots: 1000, fieldBlue: 950, particlesPerDot: FIELD.per};
+  return {particles: N, sphereDots: 1000, sphereBlue: 950, particlesPerDot: S3.per};
 })();
 if (!/render=1/.test(location.search)) {
   window.sceneReady.then(() => {

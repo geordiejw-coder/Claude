@@ -20,6 +20,7 @@ const COPY = {
   ov: ['US$1.5bn', 'Investment.', 'Microsoft · 16 Apr 2024', '1GW', 'Planned computing capacity.', 'OpenAI · 22 May 2025',
        '95%', 'Skills already developed.', 'Abu Dhabi DGE · 2025 review · 8 Jan 2026'],
   final: ['Look at the', 'foundations of the', 'next economy.'],
+  question: ['How will this shape', "Abu Dhabi's", 'real estate market?'],
 };
 const BLOCKS = Object.keys(COPY);
 
@@ -78,8 +79,9 @@ const longest = id => Math.max(0, ...R.readable[id].map(x => x.seconds));
 R.checks.dataHolds = {b1: longest('b1'), b2: longest('b2'), b3: longest('b3'), ok: ['b1', 'b2', 'b3'].every(b => longest(b) >= 2.5)};
 R.checks.overviewHold = {seconds: longest('ov'), ok: longest('ov') >= 4.5};
 R.checks.titleHold = longest('title');
-const finalOn = rows.find(r => r.final === 1)?.t;
-R.checks.final = {fullyOnAt: finalOn, holdsToEnd: rows.filter(r => r.t >= finalOn).every(r => r.final === 1)};
+R.checks.foundationsHold = {seconds: longest('final'), ok: longest('final') >= 2.5};
+const qOn = rows.find(r => r.question === 1)?.t;
+R.checks.question = {fullyOnAt: qOn, holdsToEnd: rows.filter(r => r.t >= qOn).every(r => r.question === 1), seconds: +(30 - qOn).toFixed(3)};
 // order: data states fall in their windows
 R.checks.windows = {
   b1: R.readable.b1.map(x => [x.from, x.to]), b2: R.readable.b2.map(x => [x.from, x.to]), b3: R.readable.b3.map(x => [x.from, x.to]), ov: R.readable.ov.map(x => [x.from, x.to]),

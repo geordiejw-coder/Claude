@@ -1,8 +1,8 @@
 {
   "scene": {
     "particles": 24000,
-    "fieldDots": 1000,
-    "fieldBlue": 950,
+    "sphereDots": 1000,
+    "sphereBlue": 950,
     "particlesPerDot": 24
   },
   "network": [],
@@ -105,6 +105,19 @@
       ],
       "ok": true
     },
+    "question": {
+      "expected": [
+        "How will this shape",
+        "Abu Dhabi's",
+        "real estate market?"
+      ],
+      "onScreen": [
+        "How will this shape",
+        "Abu Dhabi's",
+        "real estate market?"
+      ],
+      "ok": true
+    },
     "noOtherText": true,
     "fonts": [
       "Inter"
@@ -146,16 +159,23 @@
     ],
     "ov": [
       {
-        "from": 16.433,
-        "to": 24.533,
-        "seconds": 8.1
+        "from": 16.333,
+        "to": 21,
+        "seconds": 4.667
       }
     ],
     "final": [
       {
-        "from": 26,
+        "from": 22.5,
+        "to": 25.233,
+        "seconds": 2.733
+      }
+    ],
+    "question": [
+      {
+        "from": 26.3,
         "to": 30,
-        "seconds": 4
+        "seconds": 3.7
       }
     ]
   },
@@ -167,13 +187,18 @@
       "ok": true
     },
     "overviewHold": {
-      "seconds": 8.1,
+      "seconds": 4.667,
       "ok": true
     },
     "titleHold": 2.667,
-    "final": {
-      "fullyOnAt": 26,
-      "holdsToEnd": true
+    "foundationsHold": {
+      "seconds": 2.733,
+      "ok": true
+    },
+    "question": {
+      "fullyOnAt": 26.3,
+      "holdsToEnd": true,
+      "seconds": 3.7
     },
     "windows": {
       "b1": [
@@ -196,8 +221,8 @@
       ],
       "ov": [
         [
-          16.433,
-          24.533
+          16.333,
+          21
         ]
       ]
     },

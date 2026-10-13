@@ -1,4 +1,4 @@
-# F10 Revision 3 — Abu Dhabi's AI bet: capital, capacity, skills
+# F10 Revision 4 — Abu Dhabi's AI bet: capital, capacity, skills
 
 This is an sp_ce market-intelligence film: 30 s and 900 natively rendered frames at 1080 × 1920, 30 fps. It is
 silent H.264 (High profile, yuv420p). It replaces the 1GW-only cut, which stays untouched in `../f10-ai-bet-physical/`.
@@ -34,34 +34,38 @@ NODE_PATH=/opt/node22/lib/node_modules node qa.mjs
 
 ## How the film works
 
-There is one particle system of 24,000 points, seeded once with `mulberry32(0xF10C3)`. Every point keeps its
-identity throughout. It moves through six states, and each state's slots are matched to particles by screen position
-(40 x-bands, then y), so motion stays local.
+There is one particle system of 24,000 points, seeded once with `mulberry32(0xF10C4)`. Every point keeps its
+identity throughout, and every state keeps moving. Slots in each state are matched to particles by screen position
+(40 x-bands, then y), so travel stays local.
 
-| State | Picture | Settled by |
-|---|---|---|
-| 0 | A dense cloud below eye level, present from frame 0 | — |
-| 1 | A connected structure: 46 hubs linked to their nearest neighbours, with material along the links | 3.2 s, before US$1.5bn |
-| 2 | A compute-like lattice: a regular 9 × 4 × 5 frame, turned 28° and tilted 12° | 7.6 s, before 1GW |
-| 3 | The full share field (see below) | 11.6 s, before 95% |
-| 4 | A quiet band under the overview rows | — |
-| 5 | One closing relationship: a single connected foundation grid under the last line | — |
+| State | Picture | Motion | Settled by |
+|---|---|---|---|
+| 0 | Dense cloud | Turbulent churn | — |
+| 1 | Network: 46 hubs, each linked to its 3 nearest | Turns in 3D; material streams along the links with light packets | 3.25 s, before US$1.5bn |
+| 2 | Compute-like lattice, 9 × 4 × 5 | Rotates; material streams along every edge; a scan plane sweeps through | 7.6 s, before 1GW |
+| 3 | Share sphere: 1,000 equal dots on a Fibonacci sphere | Spins about an axis through the 5% cap, so the cap stays in view | 11.6 s, before 95% |
+| 4 | Wave surface under the overview rows | Flows continuously | — |
+| 5 | Foundation grid | Light runs along its lines | — |
+| 6 | 42 columns of light rising from grid intersections under the closing question | The rest of the grid stays lit | — |
 
-**The share field (state 3).**
-- It is 40 × 25 = 1,000 equal dots facing the camera, with 24 coincident particles per dot.
-- In reading order, the first 950 dots turn Ice Blue in a wave from 11.15 s to 11.7 s. The last 50 stay white at 55%,
-  still visible.
-- Every dot is drawn at the same fixed size, with no depth fade.
-- The split is resolved before the figure starts to fade in at 11.75 s.
+**Transitions.** Each change of state is a burst. Particles are thrown outward from the old structure's centre, each
+with its own seeded kick, then pulled into the new shape. An Ice Blue shockwave ring expands from the old centre.
+Motion is drawn as 1-frame light trails, with a flash as each particle lands.
 
-**What the pictures do not show.** None of the shapes scales with a figure, and the overview's three figures are set
-at the same 150 px with no bars. The three numbers are different measures and are not compared.
+**The 95% sphere.**
+- Every dot is drawn at the same fixed size.
+- The 950 share dots turn Ice Blue, and the 50 remainder dots turn Soft Violet. That follows spec §5, which tints the
+  share Ice Blue and the remainder toward Soft Violet.
+- Dots on the far side are drawn quieter but at the same size.
+- The split wave finishes at 11.7 s, before the figure starts to appear at 11.75 s.
 
-**Camera and look.**
-- One quadratic-Bézier camera move with continuous velocity, and no cuts.
-- Particles are drawn as streaks with a 0.55-frame shutter.
-- Bloom, an Ice Blue horizon lift, the spec vignette and seeded grain are layered on top, as in the house reel.
-- A screen-space keep-out stops any particle being drawn inside a letter.
+**What the pictures do not show.** None of the shapes scales with a figure. The overview sets all three figures at
+150 px, with no bars.
+
+**Camera and text.**
+- The camera makes one continuous orbit around the stage (yaw −14° → +17°), rising and breathing in distance, with no
+  cuts.
+- A screen-space keep-out, plus a cleared core behind each line of text, keeps particles and rings off the letters.
 
 **Brand.** Values follow `MARKET-MOTION-PRODUCTION-SPEC.md` and the pack tokens. The local copy at
-`_content/market-motion/` was used, because `/Volumes/JW SSD/...` is not mounted in this environment.
+`_content/market-motion/` was used.
