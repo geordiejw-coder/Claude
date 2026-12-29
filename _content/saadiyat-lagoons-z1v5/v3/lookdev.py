@@ -46,7 +46,7 @@ class N:
     def rng(q,v,a,b,c,d,smooth=False):return q.n('MapRange',interpolation_type='SMOOTHSTEP' if smooth else 'LINEAR',i={0:v,1:a,2:b,3:c,4:d}).outputs[0]
     def noise(q,vec,sc,det=4,ro=.55):return q.n('TexNoise',i={'Vector':vec,'Scale':sc,'Detail':det,'Roughness':ro}).outputs['Fac']
     def end(q,s):q.t.links.new(s,q.o.inputs[0]);return q
-def pbr(name,s=None,size=1.,tint=(1,1,1),sat=1.,val=1.,rough=(.4,.6),nrm=.6,ao=.7,metal=0.,sheen=0.,coat=0.,rot=0.,tile=None,island=0.,cloud=None,flat=0.,trans=None,bump=None,spec=.5,rset=None,post=None,aniso=0,wave=None):
+def pbr(name,s=None,size=1.,tint=(1,1,1),sat=1.,val=1.,rough=(.4,.6),nrm=.6,ao=.7,metal=0.,sheen=0.,coat=0.,rot=0.,tile=None,island=0.,cloud=None,flat=0.,trans=None,bump=None,crease=None,spec=.5,rset=None,post=None,aniso=0,wave=None):
     """Color(sRGB) x AO x tint, Roughness(Non-Color)->Map Range, NormalGL(Non-Color)->Normal Map; metric UVs"""
     q=N(name);uv=q.n('UVMap',uv_map='UVMap').outputs[0];base=uv
     if island:
@@ -79,6 +79,9 @@ def pbr(name,s=None,size=1.,tint=(1,1,1),sat=1.,val=1.,rough=(.4,.6),nrm=.6,ao=.
         nm=q.n('NormalMap',uv_map='UVMap',i={'Strength':nrm,'Color':q.n('TexImage',image=img(tex(s,'normal'),False),i={0:v}).outputs[0]});n=nm.outputs[0]
     if bump:                                        # (scale, height m) fine relief on top of the scan
         b=q.n('Bump',i={'Strength':1.,'Distance':bump[1],'Height':q.noise(base,bump[0],6,.6)});n and L(n,b.inputs['Normal']);n=b.outputs[0]
+    if crease:                                      # (scale, height m) stretched, folded wrinkles of washed linen
+        w=q.vmath('MULTIPLY',base,(1.,.38,1));w=q.vmath('ADD',w,q.vmath('SCALE',q.n('TexNoise',i={'Vector':base,'Scale':1.7,'Detail':2.}).outputs['Color'],(0,0,0)));w.node.inputs[1].links[0].from_node.inputs['Scale'].default_value=.45
+        r1=q.math('POWER',q.math('MAXIMUM',0.,q.math('SUBTRACT',1.,q.math('MULTIPLY',q.math('ABSOLUTE',q.math('SUBTRACT',q.noise(w,crease[0],2,.5),.5)),5.))),2.);b=q.n('Bump',i={'Strength':1.,'Distance':crease[1],'Height':q.n('Clamp',i={0:r1}).outputs[0]});n and L(n,b.inputs['Normal']);n=b.outputs[0]
     if tile:
         b=q.n('Bump',invert=True,i={'Strength':.6,'Distance':.0012,'Height':g});n and L(n,b.inputs['Normal']);n=b.outputs[0]
     if n:L(n,P.inputs['Normal'])
@@ -103,7 +106,7 @@ def materials():
     for n,t,k in(('calacatta',(.90,.89,.87),1),('grey_marble',(.40,.375,.35),0)):stone(n,t,k)
     pbr('travertine','Travertine009',1.15,(.80,.76,.71),.62,1.05,(.32,.62),.8,cloud=(2.,(.88,.84,.79),.5))
     pbr('oak','oak_veneer_01',1.25,(1.,.965,.91),.60,1.62,(.36,.56),.5,island=.10,cloud=(.8,(.90,.86,.80),.6));pbr('oak_dark','oak_veneer_01',1.25,(.25,.23,.21),.7,1.,(.5,.7),.4)
-    pbr('smoked_oak','Wood051',1.1,(1.25,1.02,.86),1.,1.35,(.34,.58),.6,island=.12);pbr('parquet','laminate_floor_02',2.3,(1.,.93,.83),.82,1.65,(.26,.50),.55,cloud=(.9,(.88,.84,.78),.6));pbr('wood_bowl','oak_veneer_05',.8,(.8,.62,.46),1.,1.,(.4,.6),.5)
+    pbr('teak','oak_veneer_01',1.0,(1.,.80,.60),.75,1.25,(.45,.68),.6,island=.14);pbr('smoked_oak','Wood051',1.1,(1.25,1.02,.86),1.,1.35,(.34,.58),.6,island=.12);pbr('parquet','laminate_floor_02',2.3,(1.,.93,.83),.82,1.65,(.26,.50),.55,cloud=(.9,(.88,.84,.78),.6));pbr('wood_bowl','oak_veneer_05',.8,(.8,.62,.46),1.,1.,(.4,.6),.5)
     pbr('plaster','painted_plaster_wall',2.6,(.93,.875,.785),.15,1.45,(.62,.92),.30,ao=.4,flat=.45,cloud=(.55,(.93,.905,.87),.8),bump=(38,.0006),spec=.3);pbr('plaster_art','Plaster001',1.,(.88,.83,.75),.3,1.05,(.7,.95),.6,bump=(90,.0009),spec=.2)
     pbr('ceiling',None,tint=(.86,.845,.81),rough=(.8,.95),bump=(60,.0003),spec=.2);pbr('skirting',None,tint=(.82,.785,.72),rough=(.35,.5),spec=.4);pbr('gap',None,tint=(.02,.018,.016),rough=(.9,1.),spec=0)
     pbr('render_white','Plaster003',2.2,(.90,.855,.78),.3,1.12,(.75,.95),.55,cloud=(.5,(.93,.91,.88),.8),spec=.2);pbr('pod_stone','Plaster003',.9,(.90,.86,.79),.3,1.08,(.75,.95),.9,island=.09,spec=.2)
@@ -113,9 +116,9 @@ def materials():
     pbr('paving','Travertine009',1.6,(.66,.605,.54),.45,.92,(.48,.78),.9,island=.12,cloud=(.7,(.90,.88,.85),.7));pbr('paver_warm','brushed_concrete',1.2,(1.25,.98,.72),.5,2.2,(.65,.9),.8,island=.28);pbr('raw_stone','brushed_concrete',.8,(1.15,1.06,.94),.35,2.6,(.65,.92),1.,cloud=(6.,(.75,.72,.68),.9),bump=(70,.003))
     pbr('asphalt','Gravel022',1.2,(.35,.35,.36),.3,.7,(.7,.95));pbr('roof_gravel','Gravel022',1.2,(.95,.90,.82),.4,1.6,(.7,.95),1.);pbr('soil','gravelly_sand',1.6,(1.1,1.02,.90),.55,1.5,(.8,.98),1.);pbr('backdrop',None,tint=(.62,.555,.47),rough=(.85,.95),bump=(7,.002),spec=.1);pbr('sand','Ground054',3.,(1.,.94,.84),.7,1.25,(.8,.98),1.);pbr('lawn','Grass004',1.,(.55,.6,.45),.8,.7,(.8,.98),.5)
     bs=dict(sheen=.25,spec=.2)
-    pbr('boucle','curly_teddy_natural',.20,(.90,.875,.84),.55,1.02,(.8,1.),.9,ao=1.,bump=(260,.0022),**bs);pbr('boucle_dark','curly_teddy_natural',.42,(.20,.165,.135),.6,1.,(.8,1.),1.3,ao=1.,**bs);pbr('wool_throw','poly_wool_herringbone',.35,(2.1,1.62,1.2),0,1.,(.85,1.),1.2,bump=(300,.0015),**bs)
+    pbr('boucle','curly_teddy_natural',.20,(.90,.875,.84),.55,1.02,(.8,1.),.9,ao=1.,bump=(260,.0022),**bs);pbr('boucle_dark','curly_teddy_natural',.42,(.20,.165,.135),.6,1.,(.8,1.),1.3,ao=1.,**bs);pbr('wool_throw','poly_wool_herringbone',.35,(2.5,2.08,1.62),0,1.,(.85,1.),1.2,bump=(300,.0015),**bs)
     for n,c,v in(('linen_oat',(.80,.71,.59),1.),('linen_sand',(.66,.54,.41),1.),('linen_cream',(.90,.84,.75),1.),('rust_linen',(.40,.155,.07),1.),('duvet_linen',(.93,.90,.85),1.),('cotton_white',(.95,.93,.90),1.),('outdoor_linen',(.84,.78,.69),1.),('cloth_ivory',(.85,.79,.69),1.),('cloth_sand',(.56,.45,.33),1.),('cloth_rust',(.36,.15,.08),1.)):
-        pbr(n,'rough_linen',.38,c,0.,1.42,(.78,.98),1.1,ao=.9,cloud=(5.,(.90,.89,.87),.7),bump=(420,.0006),**bs)
+        pbr(n,'rough_linen',.38,c,0.,1.42,(.78,.98),1.1,ao=.9,cloud=(5.,(.90,.89,.87),.7),bump=(420,.0006),crease={'duvet_linen':(5.,.011),'cotton_white':(6.,.006),'outdoor_linen':(5.,.004)}.get(n),**bs)
     pbr('rug_wool','Carpet014',.30,(.92,.87,.79),.4,1.2,(.88,1.),1.6,ao=1.,bump=(170,.004),sheen=.2,spec=.1,wave=weave);pbr('rug_flat','Carpet014',.28,(.66,.57,.46),.4,1.1,(.88,1.),1.6,ao=1.,bump=(170,.003),sheen=.2,spec=.1,wave=weave)
     pbr('drape','rough_linen',.38,(.86,.79,.69),0.,1.42,(.85,1.),.9,spec=.1,trans=(.35,0.));pbr('sheer','rough_linen',.38,(.97,.95,.92),0.,1.42,(.9,1.),.5,ao=0,spec=.05,trans=(.55,.42))
     pbr('cognac','brown_leather',.75,(1.10,.74,.52),.92,1.75,(.30,.52),.9,cloud=(7.,(.72,.66,.60),.8),coat=.06)
@@ -182,10 +185,11 @@ def portals():
             if abs(ux.z)>.5:l.size,l.size_y=l.size_y,l.size
             bpy.data.collections['COL_FURNITURE'].objects.link(o)
     print('portals',n)
-CAMS={'qa_01_dollhouse':((24.5,62.,52.),(10.5,18.0,.0),55,0,60),'qa_02_exterior_hero':((-1.75,37.35,4.35),(8.5,30.95,2.55),24,0,12),
- 'qa_03_family_living':((7.95,25.50,1.5),(12.05,28.75,1.55),24,0,4.8),'qa_04_kitchen_dining':((9.32,29.80,1.58),(3.9,26.95,1.12),24,0,4.8),'qa_05_master_suite':((2.46,26.62,FF+1.62),(7.0,28.30,FF+.72),24,0,3.4)}
-EXPO={'qa_01_dollhouse':-.1,'qa_02_exterior_hero':.55,'qa_03_family_living':.75,'qa_04_kitchen_dining':1.05,'qa_05_master_suite':1.3}
-WB={'qa_01_dollhouse':5700,'qa_02_exterior_hero':5900,'qa_03_family_living':4250,'qa_04_kitchen_dining':3850,'qa_05_master_suite':4100}
+CAMS={'qa_01_dollhouse':((24.5,62.,52.),(10.05,17.5,.0),48,0,60),'qa_02_exterior_hero':((-1.1,41.2,8.5),(8.75,31.,2.8),24,0,15),
+ 'qa_03_family_living':((7.95,25.50,1.5),(12.05,28.75,1.55),24,0,4.8),'qa_04_kitchen_dining':((9.32,29.80,1.58),(3.9,26.95,1.12),24,0,4.8),'qa_05_master_suite':((2.40,26.95,FF+1.80),(6.7,28.12,FF+.82),24,0,3.6)}
+EXPO={'qa_01_dollhouse':-.1,'qa_02_exterior_hero':.55,'qa_03_family_living':.75,'qa_04_kitchen_dining':1.05,'qa_05_master_suite':1.15}
+WB={'qa_01_dollhouse':5700,'qa_02_exterior_hero':5900,'qa_03_family_living':4000,'qa_04_kitchen_dining':3650,'qa_05_master_suite':4450}
+TINT={'qa_03_family_living':-4,'qa_04_kitchen_dining':-1,'qa_05_master_suite':4}      # neutralises the peach cast of the 2700 K lamps
 def cameras():
     for n,(p,t,f,r,fd) in CAMS.items():
         c=bpy.data.cameras.new(n);c.sensor_fit='VERTICAL';c.sensor_height=36;c.sensor_width=20.25;c.lens=f;c.clip_start=.05;c.clip_end=900;c.dof.use_dof=True;c.dof.aperture_fstop=4.5;c.dof.focus_distance=fd if 'doll' not in n else 45
@@ -206,19 +210,35 @@ def settings(spp=128,thr=.02):
     s=bpy.context.scene;r=s.render;c=s.cycles;r.engine='CYCLES';print('device',gpu());r.resolution_x,r.resolution_y=1080,1920;r.fps=30;c.samples=spp;c.use_adaptive_sampling=True;c.adaptive_threshold=thr;c.adaptive_min_samples=24
     c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.denoising_input_passes='RGB_ALBEDO_NORMAL';c.denoising_prefilter='ACCURATE';c.max_bounces=9;c.diffuse_bounces=5;c.glossy_bounces=4;c.transmission_bounces=6;c.transparent_max_bounces=20;c.sample_clamp_indirect=5.;c.sample_clamp_direct=0;c.caustics_reflective=False;c.caustics_refractive=False;c.blur_glossy=.6;c.use_light_tree=True
     s.view_settings.view_transform='AgX';s.view_settings.look='AgX - Medium High Contrast';s.view_settings.use_white_balance=True;r.image_settings.file_format='PNG';r.image_settings.compression=30;r.use_persistent_data=True;r.compositor_device='GPU' if c.device=='GPU' else 'CPU';c.denoising_use_gpu=c.device=='GPU'
-AZ={'qa_01_dollhouse':40,'qa_02_exterior_hero':36}          # afternoon sun direction per shot (elevation stays 19 deg)
+AZ={'qa_01_dollhouse':40,'qa_02_exterior_hero':30,'qa_05_master_suite':74}          # afternoon sun direction per shot (elevation stays 19 deg)
 def sun(az):
     e,z=math.radians(SUN['elev']),math.radians(az);bpy.data.objects['sun'].rotation_euler=mathutils.Vector((math.cos(z)*math.cos(e),-math.sin(z)*math.cos(e),-math.sin(e))).to_track_quat('-Z','Y').to_euler();M=bpy.context.scene.world.node_tree.nodes['sky_rot'];M.inputs['Rotation'].default_value[2]=M['have']-math.radians(180-az)
+VERGE=((3.7,37.9),(8.6,37.9),(7.0,40.2),(13.9,37.7),(13.6,41.5))      # street-side palms standing between the exterior camera and the villa
+def bounce():
+    """photographer's reflector: large soft source just inside the balcony, invisible to camera and reflections"""
+    l=bpy.data.lights.new('bounce_master','AREA');l.shape='RECTANGLE';l.size=3.2;l.size_y=1.6;l.energy=28;l.use_temperature=True;l.temperature=4700;o=bpy.data.objects.new('bounce_master',l);p=mathutils.Vector((4.2,29.6,FF+2.75));o.location=p;o.rotation_euler=(mathutils.Vector((4.7,27.0,FF+.6))-p).to_track_quat('-Z','Y').to_euler();o.visible_camera=o.visible_glossy=o.visible_transmission=False;bpy.context.scene.collection.objects.link(o)
+def clip_plants(x0=.02,x1=21.98,y0=.02,y1=35.98):
+    """dollhouse only: planting is trimmed at the boundary wall so nothing floats outside the plot"""
+    c=0
+    for o in list(bpy.data.collections['COL_EXTERIOR_POD'].objects):
+        if o.type!='MESH' or o.hide_render or not o.name.startswith(('searsia','didelta','wild','grass','shrub','island')):continue
+        M=np.array(o.matrix_basis);me=o.data;v=np.empty(len(me.vertices)*3,np.float32);me.vertices.foreach_get('co',v);v=v.reshape(-1,3)@M[:3,:3].T+M[:3,3];b=(v[:,0]<x0)|(v[:,0]>x1)|(v[:,1]<y0)|(v[:,1]>y1)
+        if not b.any():continue
+        import bmesh as B;o.data=me.copy();q=B.new();q.from_mesh(o.data);q.verts.ensure_lookup_table();B.ops.delete(q,geom=[q.verts[i] for i in np.nonzero(b)[0]],context='VERTS');q.to_mesh(o.data);q.free();c+=1
+    print('plants trimmed at the wall',c)
 def dress(n,k=.55):
     """per-shot visibility + white balance; dollhouse = cutaway with the first-floor walls mid-rise"""
-    s=bpy.context.scene;s.camera=bpy.data.objects[n];s.view_settings.exposure=EXPO[n];s.view_settings.white_balance_temperature=WB[n];sun(AZ.get(n,SUN['az']));doll=n=='qa_01_dollhouse';bpy.data.collections['COL_PLAN_2D'].hide_render=True;bpy.data.collections['COL_ROOF_CEILINGS'].hide_render=doll
+    s=bpy.context.scene;s.camera=bpy.data.objects[n];s.view_settings.exposure=EXPO[n];s.view_settings.white_balance_temperature=WB[n];s.view_settings.white_balance_tint=TINT.get(n,10);sun(AZ.get(n,SUN['az']));doll=n=='qa_01_dollhouse';bpy.data.collections['COL_PLAN_2D'].hide_render=True;bpy.data.collections['COL_ROOF_CEILINGS'].hide_render=doll
+    for o in bpy.data.objects:
+        if o.name.startswith('palm'):o.hide_render=n=='qa_02_exterior_hero' and any(math.hypot(o.matrix_basis.translation.x-x,o.matrix_basis.translation.y-y)<.6 for x,y in VERGE)
+    bpy.data.objects['bounce_master'].hide_render=n!='qa_05_master_suite'
     if not doll:return
     bpy.data.objects['ground_far'].material_slots[0].material=bpy.data.materials['backdrop']
     for o in bpy.data.objects:
         if len(o.users_collection) and o.users_collection[0].name=='COL_EXTERIOR_POD' and not(-.3<o.matrix_basis.translation.x<22.3 and -.3<o.matrix_basis.translation.y<36.3):o.hide_render=True
         if o.name.split('.')[0] in('nb','nb2','nbw','nbf','road') or o.name.startswith('searsia_burchellii'):o.hide_render=True
         if o.name.startswith('palm') and not(0<o.location.x<22 and 0<o.location.y<36):o.hide_render=True
-    F=[o for o in bpy.data.collections['COL_SHELL_FF'].objects if o.type=='MESH'];Z=3.6
+    clip_plants();F=[o for o in bpy.data.collections['COL_SHELL_FF'].objects if o.type=='MESH'];Z=3.6
     for o in F:
         z=[(o.matrix_basis@mathutils.Vector(c)).z for c in o.bound_box]
         if max(z)>Z+.3:o.matrix_basis=mathutils.Matrix.Translation((0,0,Z))@mathutils.Matrix.Diagonal((1,1,k,1))@mathutils.Matrix.Translation((0,0,-Z))@o.matrix_basis
@@ -229,5 +249,5 @@ def glare(st=.12):
         if k in g.inputs:g.inputs[k].default_value=v
     st_('Type','Fog Glow');st_('Quality','High');st_('Threshold',1.4);st_('Strength',st);st_('Size',.45);t.links.new(a.outputs['Image'],g.inputs['Image']);t.links.new(g.outputs['Image'],o.inputs[0]);s.render.use_compositing=True;print('glare',[(i.name,getattr(i,'default_value',None)) for i in g.inputs][1:7])
 if __name__=='__main__':
-    print('blender',bpy.app.version_string);load('villa.blend');materials();grade();sky();portals();cameras();settings();glare()
+    print('blender',bpy.app.version_string);load('villa.blend');materials();grade();sky();portals();bounce();cameras();settings();glare()
     miss=[m.name for m in bpy.data.materials if m.users and (not m.node_tree or not any(n.type=='OUTPUT_MATERIAL' and n.inputs[0].links for n in m.node_tree.nodes))];print('unbuilt materials',miss);save('look.blend')

@@ -17,6 +17,13 @@ def trim(obs,xm,ym):
         o.data=o.data.copy();M=np.array(o.matrix_basis);me=o.data;n=len(me.vertices);v=np.empty(n*3,np.float32);me.vertices.foreach_get('co',v);v=v.reshape(-1,3)@M[:3,:3].T+M[:3,3];bad=(v[:,0]>xm)|(v[:,1]>ym)
         bm=bmesh.new();bm.from_mesh(me);bm.verts.ensure_lookup_table();bmesh.ops.delete(bm,geom=[bm.verts[i] for i in np.nonzero(bad)[0]],context='VERTS');bm.to_mesh(me);bm.free()
     return obs
+def prune(obs,bad):
+    """drop foliage where bad(xyz) is true: nothing may poke through a wall or a lamp"""
+    for o in obs:
+        o.data=o.data.copy();M=np.array(o.matrix_basis);me=o.data;n=len(me.vertices);v=np.empty(n*3,np.float32);me.vertices.foreach_get('co',v);b=bad(v.reshape(-1,3)@M[:3,:3].T+M[:3,3])
+        if not b.any():continue
+        bm=bmesh.new();bm.from_mesh(me);bm.verts.ensure_lookup_table();bmesh.ops.delete(bm,geom=[bm.verts[i] for i in np.nonzero(b)[0]],context='VERTS');bm.to_mesh(me);bm.free()
+    return obs
 def branches(x,y,z,s=.5,rz=0,n='searsia_lucida_g_LOD0'):return ast('searsia_lucida',n,x,y,z,rz,s=s)
 def spot_row(P,z,name):
     for i,(x,y) in enumerate(P):
@@ -38,6 +45,16 @@ def sofa_run(L,n,m='boucle',depth=1.02,arm=(1,1),back=True,pil=()):
         x=a0+w*(i+.5);s=soft('seat_a',m,x,.61,.225,0);s.scale=((w-.0)/1.02,.84/1.02,.215/.46);O.append(s)
         if back:b=soft('back_a',m,x,.27,.43,g.normal()*1.5,rx=-9+g.normal()*1.5);b.scale=((w-.02)/1.04,.72,.86);O.append(b)
     for (px,py,pz,rz,rx,k,pm) in pil:O.append(soft(k,pm,px,py,pz,rz,rx=rx))
+    return O
+def teak_sofa(L=2.3,D=.88,m='outdoor_linen'):
+    """open-frame outdoor sofa: slim teak rails and slats, deep loose cushions. origin back-left, front toward +Y"""
+    w='teak';t=.045;B=[(x,x+t,y,y+t,0,h) for x in(0,L-t) for y,h in((0,.70),(D-t,.56))]+[(t,L-t,0,t,.24,.30),(t,L-t,D-t,D,.24,.30),(t,L-t,.005,t-.005,.655,.70)]
+    B+=[(x,x+t,t,D-t,.24,.30) for x in(0,L-t)]+[(x-.012,x+t+.012,-.01,D+.01,.56 if 0 else .565,.592) for x in(0,L-t)]
+    O=[boxes('teak_frame',C,w,B,bev=.007,seg=4),boxes('teak_slats',C,w,[(t,L-t,.07+i*.095,.07+i*.095+.06,.285,.303) for i in range(8)]+[(.10+i*.115,.10+i*.115+.022,.012,.032,.30,.655) for i in range(int((L-.16)/.115))],bev=.003)]
+    n=2;W_=(L-2*t-.02)/n
+    for i in range(n):
+        x=t+.01+W_*(i+.5);s=soft('seat_a',m,x,.50,.303,0);s.scale=(W_/1.03,.80/1.02,.17/.46*1.0);O.append(s);b=soft('back_a',m,x,.17,.43,g.normal()*2,rx=-11);b.scale=(W_/1.06,.62,.82);O.append(b)
+    for a in((.36,.36,.60,-14,-20,'pillow_50','cloth_rust'),(L-.40,.35,.60,12,-20,'pillow_50','cloth_sand'),(L-.78,.40,.58,-6,-22,'pillow_60','linen_oat')):O.append(soft(a[5],a[6],a[0],a[1],a[2],a[3],rx=a[4]+90 if 0 else a[4]))
     return O
 def dining_chair(m='cognac'):
     """barrel-back chair: saddle-leather shell, simulated seat pad, tapered smoked-oak legs"""
@@ -79,15 +96,15 @@ def living():
     bowl('stoneware',.17,.085,11.42,27.42,.375);vase('stoneware',V1,11.80,27.86,.375);branches(11.80,27.86,.62,.62,40)
     vase('stoneware_dark',V2,12.02,28.62,.27,s=.6)
     lounge(10.02,28.75,.0,62)
-    planter(12.98,29.55,0,.27,.46);trim(olive(12.98,29.55,.40,.60,150),13.66,30.10)
-    x,y=13.36,29.16;tube('lamp_stem','brass',[(x,y,.02),(x,y,1.50)],.009);lathe_(x,y);glow('floor_lamp',x,y,1.56,14)
+    planter(12.98,29.55,0,.27,.46);prune(trim(olive(12.98,29.55,.40,.60,150),13.66,30.10),lambda p:(np.hypot(p[:,0]-13.40,p[:,1]-28.98)<.34)&(p[:,2]>1.2)&(p[:,2]<2.3))
+    x,y=13.40,28.98+.12;tube('lamp_stem','brass',[(x,y,.02),(x,y,1.50)],.009);lathe_(x,y);glow('floor_lamp',x,y,1.56,14)
     poly('side_table','travertine',[(a+10.33,b+25.92) for a,b in blob(.40,.40,2,48)],0,.44,bev=.02,seg=4);vase('stoneware_dark',V3,10.33,25.92,.44,s=.55)
     art(13.695,27.75,2.0,1.60,1.15,'x',-1)
     for n,m,a,b,yy,s in (('drape_L','drape',9.55,10.02,30.03,1),('sheer_R','sheer',12.42,13.05,30.05,2),('drape_R','drape',13.02,13.45,30.02,3)):curtain('curtain_'+n,m,a,b,yy,.012,3.22,seed=s,amp=.05)
     for a,b,s,m in((9.6,10.1,4,'drape'),(12.45,13.0,5,'drape'),(10.1,11.0,14,'sheer'),(11.7,12.5,15,'sheer')):curtain('curtain_S%d'%s,m,a,b,25.33,.012,3.22,seed=s,amp=.045)
     # suspended linen-paper pendant cluster in the void
     for x,y,z,r in ((11.35,27.35,3.95,.25),(12.0,28.0,4.40,.20),(11.55,28.45,3.50,.16)):
-        put([lathe('paper_lamp','paper_glow',[(r*.18,-r*.62),(r*.62,-r*.52),(r*.96,-r*.18),(r,r*.08),(r*.80,r*.42),(r*.4,r*.62),(r*.16,r*.66)],64)],x,y,z);tube('cord','brass_dark',[(x,y,z+r*.6),(x,y,FC+.02)],.0025);glow('void',x,y,z,9,r*.5)
+        put([lathe('paper_lamp','paper_glow',[(r*max(.14,abs(math.cos(t))**.85),r*.66*math.sin(t)) for t in np.linspace(-1.44,1.44,40)],128,sub=0)],x,y,z);tube('cord','brass_dark',[(x,y,z+r*.6),(x,y,FC+.02)],.0025);glow('void',x,y,z,9,r*.5)
 def lathe_(x,y):
     n=72;P=[];put([lathe('lamp_shade','shade_glow',[(.155,1.44),(.20,1.74)],96,sub=0)],x,y,0);put([lathe('lamp_base','brass',[(0,0),(.14,0),(.145,.006),(.14,.014),(.02,.022),(0,.022)],48)],x,y,0)
 def art(c,u,z,w,h,ax,sg):
@@ -147,7 +164,7 @@ def halo(cx,cy,cz,w,d,rz,tilt,ph):
         a=2*math.pi*i/n;r=1+.16*math.cos(3*a+ph);P.append((w/2*r*math.cos(a),d/2*r*math.sin(a),.05*math.sin(2*a+ph)))
     M=T(cx,cy,cz,rz,rx=tilt);P=[tuple(M@mathutils.Vector(p)) for p in P]
     sweep('halo_body','brass',P,[(-.011,-.026),(.011,-.026),(.011,.026),(-.011,.026)]);sweep('halo_led','halo_glow',P,[(-.0145,-.021),(-.0115,-.021),(-.0115,.021),(-.0145,.021)]);sweep('halo_led2','halo_glow',P,[(-.008,-.029),(.008,-.029),(.008,-.0265),(-.008,-.0265)])
-    for k in(8,62,115):tube('halo_wire','brass_dark',[P[k],(cx+(P[k][0]-cx)*.35,cy+(P[k][1]-cy)*.35,GC-.012)],.0012,res=2)
+    for k in(8,62,115):tube('halo_wire','brass_dark',[P[k],(cx+(P[k][0]-cx)*.12,cy+(P[k][1]-cy)*.12,GC-.02)],.0012,res=2)
     put([lathe('halo_rose','brass',[(0,-.03),(.085,-.03),(.09,-.026),(.09,0)],48,sub=0)],cx,cy,GC-.002);glow('halo',cx,cy,cz-.02,20,.22)
 def dining():
     cx,cy=7.02,27.75;rug('rug_dining','rug_flat',5.98,8.06,25.95,29.6,0,.010)
@@ -267,10 +284,10 @@ def garden():
     outdoor()
     ast('island_tree_02',['island_tree_02_LOD1'],20.7,22.2,-.1,60,s=.95,**ex);ast('island_tree_02',['island_tree_02_LOD1'],20.7,11.0,-.1,200,s=.9,**ex)
     # terrace: raw-stone planters and a low outdoor lounge
-    for x,y,r,h,s,rz in ((3.0,31.35,.36,.62,.82,30),(14.75,29.75,.34,.60,.62,200)):planter(x,y,-.012,r,h,col=E_);olive(x,y,h-.09,s,rz,E_)
+    for x,y,r,h,s,rz in ((3.0,31.35,.36,.62,.82,30),(14.75,29.75,.34,.60,.62,200)):planter(x,y,-.012,r,h,col=E_);prune(olive(x,y,h-.09,s,rz,E_),(lambda p:p[:,1]<30.62) if x<10 else (lambda p:p[:,0]<14.10))
     for x,y in ((3.75,31.30),(15.35,29.95)):
         planter(x,y,-.012,.24,.36,col=E_);ast(R,'wild_rooibos_bush_a_LOD1',x,y,.27,60,s=.9,**ex)
-    n0=len(bpy.data.objects);O=sofa_run(2.3,2,m='outdoor_linen',depth=.95,arm=(1,1));L1=lounge(0,0,0,0)
+    n0=len(bpy.data.objects);O=teak_sofa(2.3);L1=lounge(0,0,0,0)
     put(O,5.0,31.05-.35 if 0 else 30.95,-.012,0);put(L1,8.0,32.1,-.012,-235 if 0 else 140)
     poly('out_table','travertine',[(a+6.35,b+32.45) for a,b in blob(1.0,.8,2.4)],-.012,.30,bev=.025,seg=4,col=E_);bowl('stoneware_dark',.14,.07,6.35,32.45,.30)
     for o in O+L1:

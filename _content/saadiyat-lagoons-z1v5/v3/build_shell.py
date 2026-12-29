@@ -73,9 +73,12 @@ def slabs():
     V=P['void'];z0,z1=GC,FF
     solid('floor_GF','COL_SHELL_GF',[(2.3,14.02,24.89,30.51,-.25,0),(2.3,7.72,12.08,24.89,-.25,0),(7.6,11.4,12.1,17.2,-.25,0),(7.6,9.35,17.,24.95,-.25,0),(11.29,18.3,5.68,21.39,-.25,0),(0,3.21,0,7.66,-.25,0)],[],['marble_floor','render_white'],pick=lambda d,p:0 if d[2]>0 else 1,bev=0)
     solid('slab_FF','COL_SHELL_FF',[(1.95,9.51,21.85,30.83,z0,z1),(1.95,7.89,10.03,21.85,z0,z1),(6.55,9.51,18.89,21.85,z0,z1),(7.54,11.6,12.2,19.1,z0,z1),(11.27,18.57,5.37,21.69,z0,z1)],
-          [(V['stair'][0],V['stair'][1],V['stair'][2],V['stair'][3],3,4),(7.72,11.29,12.40,14.80,3,4)],['marble_floor','ceiling','render_white'],pick=lambda d,p:0 if d[2]>0 else 1 if d[2]<0 else 2,bev=.003)
+          [(V['stair'][0],V['stair'][1],V['stair'][2],V['stair'][3],3,4),(7.72,11.29,12.40,14.80,3,4)],['marble_floor','ceiling','plaster'],pick=lambda d,p:0 if d[2]>0 else 1 if d[2]<0 else 2,bev=.003)
     B=[(2.31,9.18,25.87,30.18),(5.95,9.18,22.04,25.72),(2.31,7.54,10.4,16.76),(13.36,18.29,16.12,21.39),(11.6,18.29,5.7,12.22)]
     boxes('parquet_FF','COL_SHELL_FF','parquet',[(*b,FF,FF+.012) for b in B],bev=0)
+def void_band():
+    """lines the double-height void between the two storeys (slab edge zone) so the walls run through unbroken"""
+    boxes('void_band','COL_SHELL_FF','plaster',[(13.69,14.015,24.88,30.46,GC-.005,FF+.005),(9.52,13.70,30.17,30.46,GC-.005,FF+.005),(9.52,13.70,24.89,25.20,GC-.005,FF+.005)],bev=0)
 def stairs():
     R=FF/22;go=.279;x=7.67;T=[];Z=[];col='COL_SHELL_GF'
     for i in range(14):T.append((x-(i+1)*go-.02,x-i*go,20.70,21.86,(i+1)*R-.035,(i+1)*R));Z.append((x-(i+1)*go,x-i*go-.02,20.70,21.86,0,(i+1)*R-.035))
@@ -177,6 +180,6 @@ def plan_plate():
     X0,X1,Y0,Y1=-3.2,23,-.6,37.2;hh=a.shape[0]/s;ww=a.shape[1]/s
     mesh_obj('plan_plate','COL_PLAN_2D',[(X0,-.6,-.0),(X0+ww,-.6,0),(X0+ww,-.6+hh,0),(X0,-.6+hh,0)],[(0,1,2,3)],'plan',bev=0,uv=[(0,0),(1,0),(1,1),(0,1)])
 if __name__=='__main__':
-    reset();plan_plate();floor('GF');floor('FF');slabs();stairs();facade();roofs();trims();pod();site()
+    reset();plan_plate();floor('GF');floor('FF');slabs();void_band();stairs();facade();roofs();trims();pod();site()
     for c in COLS:print(c,len(bpy.data.collections[c].objects))
     print('walls bbox',[tuple(round(v,2) for v in o.dimensions) for o in bpy.data.objects if o.name.startswith('walls_')]);save('shell.blend')
