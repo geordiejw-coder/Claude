@@ -128,6 +128,7 @@ def build(bpy):
         """GI attribute (baked irradiance/pi) x albedo goes to emission; the sun, reflections and glass stay live."""
         m,t,o=new(name);L=t.links.new
         p=node(t,'ShaderNodeBsdfPrincipled');p.inputs['Roughness'].default_value=rough;p.inputs['Metallic'].default_value=metal;p.inputs['Specular IOR Level'].default_value=spec
+        if rough>=.85:p.inputs['Specular IOR Level'].default_value=0   # matte surfaces: a rough lobe only adds noise
         p.inputs['Coat Weight'].default_value=coat;p.inputs['Coat Roughness'].default_value=.08
         if img:c=tex(t,img,size)
         elif leaf:

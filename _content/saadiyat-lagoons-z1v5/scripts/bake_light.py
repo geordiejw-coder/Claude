@@ -2,7 +2,7 @@
 surface point by Cycles (stored as irradiance/pi in the 'GI' attribute); the sun's direct light, crisp slat shadows,
 reflections, glass, DOF and motion blur are still path-traced live in every frame.
 usage: python bake_light.py [samples]"""
-import bpy, sys, os, time, numpy as np, scipy.sparse as sp
+import bpy, sys, os, time, numpy as np
 from plan import *
 from scene import BLEND, FINAL
 def probe_mesh(P,N):
@@ -24,16 +24,43 @@ def run(spp=192):
         return x.mean(1),x
     i,xi=bake('ind',{'INDIRECT'});bpy.data.objects['sun'].hide_render=True;j,xj=bake('dir',{'DIRECT'});bpy.data.objects['sun'].hide_render=False
     g=i+j;print('noise est',float(np.median((xi+xj).std(1).mean(1)/np.maximum(g.mean(1),1e-3))/3**.5));np.save(os.path.join(WORK,'gi.npy'),g.astype(np.float32))
+LEAFY=('leaf','leaf_dark','leaf_grey','palm','blade','flower_white','flower_blue','flower_plum','trunk')
+def clean(P,N,g,k=64,it=2,fill=False):
+    """Monte-Carlo clean-up on co-planar neighbours: clamp outliers to the local median, then a joint
+    bilateral average (space + brightness), so contact shadows and light gradients survive."""
+    from scipy.spatial import cKDTree
+    n=len(P);k=min(k,n)
+    if k<8:return g
+    F=np.concatenate([P,N*.6],1).astype(np.float32);D,I=cKDTree(F).query(F,k=k,workers=4,distance_upper_bound=.75);bad=I>=n;I=np.where(bad,np.arange(n)[:,None],I);D=np.where(bad,0,D)
+    out=np.empty_like(g);step=100000;lum=lambda q:q.mean(-1)
+    if fill:                                       # points buried in a wall/slab: refill from the visible neighbours
+        g=g.copy();l=lum(g);ok=l>np.maximum(.012,.0)
+        for a in range(0,n,step):
+            i=I[a:a+step];ll=np.where(ok[i]&~bad[a:a+step],l[i],np.nan)
+            with np.errstate(all='ignore'):
+                import warnings;warnings.simplefilter('ignore');ok[a:a+step]&=~(l[a:a+step]<.45*np.nanmedian(ll,1))
+        for _ in range(6):
+            q=np.where(~ok)[0]
+            if not len(q):break
+            for a in range(0,len(q),step):
+                j=q[a:a+step];w=(ok[I[j]]&~bad[j])*np.exp(-D[j]/.08);t=w.sum(1);h=t>1e-6;g[j[h]]=((g[I[j]]*w[...,None]).sum(1)/np.maximum(t,1e-9)[:,None])[h];ok[j[h]]=True
+    for a in range(0,n,step):                      # outlier rejection
+        i=I[a:a+step];med=np.median(lum(g[i[:,:33]]),1);l=lum(g[a:a+step]);r=np.minimum(l,med*1.12+1e-4)/np.maximum(l,1e-6);out[a:a+step]=g[a:a+step]*r[:,None]
+    for t in range(it):
+        src=out.copy();L=lum(src)
+        for a in range(0,n,step):
+            i=I[a:a+step];d=D[a:a+step];s2=np.maximum(np.median(d,1,keepdims=True),.02);pre=np.median(L[i[:,:13]],1)[:,None]
+            w=np.exp(-.5*(d/(s2*.9))**2)*np.exp(-.5*((L[i]-pre)/(.13*pre+1e-4))**2);out[a:a+step]=(src[i]*w[...,None]).sum(1)/np.maximum(w.sum(1),1e-9)[:,None]
+    return out
 def finalize():
-    """write the solution onto the display meshes (edge-aware smoothing along each surface only)"""
-    bpy.ops.wm.open_mainfile(filepath=BLEND);d=np.load(os.path.join(WORK,'probes.npz'));g=np.load(os.path.join(WORK,'gi.npy'))
-    for k in d['names']:
-        me=bpy.data.objects[str(k)].data;a,b=d['a_'+str(k)],d['b_'+str(k)];c=.5*(g[a]+g[b]);n=len(me.vertices)
-        if len(me.edges) and (a==b).all():
-            e=np.empty(len(me.edges)*2,np.int32);me.edges.foreach_get('vertices',e);e=e.reshape(-1,2);A=sp.coo_matrix((np.ones(len(e)*2,np.float32),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(n,n)).tocsr();deg=np.maximum(np.asarray(A.sum(1)).ravel(),1)[:,None]
-            for _ in range(int(os.environ.get('GI_SMOOTH','5'))):
-                m=(A@c)/deg;w=np.exp(-((m-c).mean(1,keepdims=True)/(.18*c.mean(1,keepdims=True)+1e-3))**2);c=c*(1-.6*w)+m*.6*w
-        x=np.ones((n,4),np.float32);x[:,:3]=c;at=me.attributes.new('GI','FLOAT_COLOR','POINT');at.data.foreach_set('color',x.ravel())
+    """write the cleaned solution onto the display meshes"""
+    bpy.ops.wm.open_mainfile(filepath=BLEND);d=np.load(os.path.join(WORK,'probes.npz'));g=np.load(os.path.join(WORK,'gi.npy'));P,N=d['P'],d['N']
+    for k in map(str,d['names']):
+        me=bpy.data.objects[k].data;a,b=d['a_'+k],d['b_'+k]
+        if k not in LEAFY:
+            for q in ([a] if (a==b).all() else [a,b]):
+                u=np.unique(q);g[u]=clean(P[u],N[u],g[u],96 if k in ('marble_floor','ceiling','plaster','parquet') else 40,fill=k in ('plaster','ceiling','marble','calacatta','oak','skirting'))
+        c=.5*(g[a]+g[b]);n=len(me.vertices);x=np.ones((n,4),np.float32);x[:,:3]=c;at=me.attributes.new('GI','FLOAT_COLOR','POINT');at.data.foreach_set('color',x.ravel())
     s=bpy.context.scene
     for o in list(bpy.data.objects):
         if o.name.startswith('down'):bpy.data.objects.remove(o)
