@@ -16,4 +16,4 @@ Needs Python with `bpy` 5.3, `numpy`, `scipy`, `pillow`, and `ffmpeg`. `SAADIYAT
 
 Label and end-card text are in `finish.py`: changing them needs only step 6.
 
-The delivered entrance, formal living, kitchen/living and landing frames were rendered before step 4 existed; none of them looks towards the planting it replaces.
+The delivered entrance, formal living, kitchen/living and landing frames were rendered before step 4 existed. A ray test shows they do not see the planting it replaces, apart from a few distant leaves above the garden wall around frames 184-253 (about 0.05 % of the picture).
