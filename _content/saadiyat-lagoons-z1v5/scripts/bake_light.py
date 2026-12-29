@@ -55,11 +55,16 @@ def clean(P,N,g,k=64,it=2,fill=False):
 def finalize():
     """write the cleaned solution onto the display meshes"""
     bpy.ops.wm.open_mainfile(filepath=BLEND);d=np.load(os.path.join(WORK,'probes.npz'));g=np.load(os.path.join(WORK,'gi.npy'));P,N=d['P'],d['N']
+    # narrow soffit under the void wall is coplanar with the kitchen ceiling: take its light from there
+    from scipy.spatial import cKDTree
+    st=np.where((N[:,2]<-.99)&(abs(P[:,2]-3.4)<.02)&(P[:,0]>9.19)&(P[:,0]<9.39)&(P[:,1]>25.2)&(P[:,1]<30.3))[0];ce=np.unique(d['a_ceiling']);ce=ce[(abs(P[ce,2]-3.4)<.02)&(P[ce,0]<9.12)&(P[ce,0]>8.6)&(g[ce].mean(1)>.02)]
+    fix=(st,g[ce][cKDTree(P[ce]).query(P[st]+(-.35,0,0),k=14)[1]].mean(1))
     for k in map(str,d['names']):
         me=bpy.data.objects[k].data;a,b=d['a_'+k],d['b_'+k]
         if k not in LEAFY:
             for q in ([a] if (a==b).all() else [a,b]):
                 u=np.unique(q);g[u]=clean(P[u],N[u],g[u],96 if k in ('marble_floor','ceiling','plaster','parquet') else 40,fill=k in ('plaster','ceiling','marble','calacatta','oak','skirting'))
+        g[fix[0]]=fix[1]
         c=.5*(g[a]+g[b]);n=len(me.vertices);x=np.ones((n,4),np.float32);x[:,:3]=c;at=me.attributes.new('GI','FLOAT_COLOR','POINT');at.data.foreach_set('color',x.ravel())
     s=bpy.context.scene
     for o in list(bpy.data.objects):

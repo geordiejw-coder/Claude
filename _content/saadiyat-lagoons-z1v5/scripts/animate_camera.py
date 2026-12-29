@@ -42,7 +42,7 @@ def apply(cam,i,f):
     x,y,z,yaw,pit=pose(i,f);d=mathutils.Vector((math.cos(yaw)*math.cos(pit),math.sin(yaw)*math.cos(pit),math.sin(pit)))
     cam.location=(x,y,z);cam.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
 # per-shot exposure (stops, relative) - what a camera operator would ride between rooms
-EXPOSURE={'entrance':.0,'formal_living':.3,'kitchen_to_living':.0,'stairs':.2,'landing_office':.55,'master':-.1}
+EXPOSURE={'entrance':.35,'formal_living':.5,'kitchen_to_living':.0,'stairs':.2,'landing_office':.55,'master':-.1}
 def qa_motion():
     out=[]
     for i,s in enumerate(SHOTS):
