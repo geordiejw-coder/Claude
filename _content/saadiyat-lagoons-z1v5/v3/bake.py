@@ -181,7 +181,7 @@ def apply():
         if o is None:continue
         sides=[]
         for i in range(1+c):
-            q=slice(a+i*m,a+(i+1)*m);big=k.startswith(shell);x,y=clean(P[q],N[q],g[q],G[q].copy(),64 if big else 28,2,fill=big or not k.startswith(('duvet','pillow','throw','curtain','seat','back')));sides.append((x,y))
+            q=slice(a+i*m,a+(i+1)*m);big=k.startswith(shell);x,y=clean(P[q],N[q],g[q],G[q].copy(),64 if big else 28,2,fill=big or not k.startswith('curtain'));sides.append((x,y))
         for nm,val in(('GI',sides[0][0]),('GIb',sides[-1][0])) if c else (('GI',sides[0][0]),):
             z=np.ones((m,4),np.float32);z[:,:3]=val;o.data.attributes.new(nm,'FLOAT_COLOR','POINT').data.foreach_set('color',z.ravel())
         o.data.attributes.new('GD','FLOAT_VECTOR','POINT').data.foreach_set('vector',sides[0][1].astype(np.float32).ravel())

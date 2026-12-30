@@ -78,6 +78,15 @@ def zscale(o,k,z0,dz=0.):
     o.matrix_basis=mathutils.Matrix.Translation((0,0,z0+dz))@mathutils.Matrix.Diagonal((1,1,max(k,.001),1))@mathutils.Matrix.Translation((0,0,-z0))@B
 BASE={};ROLE={};LAMPS={};LAST={}
 DUSK=dict(exp=1.9,wb=5200.,tint=0.)
+def trim_plants():
+    """outdoor plants stand close to the house: drop every leaf face that would poke through a wall or window into a room (vertex order untouched)"""
+    import numpy as np,bmesh
+    for o in bpy.data.objects:
+        if o.type!='MESH' or not o.name.startswith(('palm','tree_small_02')) or 1.95<o.matrix_world.translation.x<14.02 and 24.72<o.matrix_world.translation.y<30.55:continue
+        me=o.data;v=np.empty(len(me.vertices)*3,np.float32);me.vertices.foreach_get('co',v);M=np.array(o.matrix_world);v=v.reshape(-1,3)@M[:3,:3].T+M[:3,3];k=(v[:,0]>2.05)&(v[:,0]<14.0)&(v[:,1]>24.72)&(v[:,1]<np.where(v[:,2]>3.45,30.86,30.55))&(v[:,2]<6.85)
+        if not k.any():continue
+        if me.users>1:me=o.data=me.copy()
+        bm=bmesh.new();bm.from_mesh(me);bm.verts.ensure_lookup_table();f=[q for q in bm.faces if any(k[w.index] for w in q.verts)];bmesh.ops.delete(bm,geom=f,context='FACES_ONLY');bm.to_mesh(me);bm.free();assert len(me.vertices)==len(v);print('TRIM',o.name,len(f),flush=True)
 def prepare():
     """classify every object once: what it is and when it rises"""
     bpy.context.view_layer.update()
@@ -162,7 +171,7 @@ def film_scene():
     load('look.blend')
     bpy.data.objects['plan_plate'].location.z+=.008;bpy.data.collections['COL_PLAN_2D'].hide_render=False
     bpy.data.objects['ground_far'].material_slots[0].material=mix_material('ground_mix','backdrop','lawn')
-    fast.tile_noise();fast.apply_modifiers();bpy.data.objects['bounce_master'].hide_render=True;sun(61.);save('film.blend')
+    fast.tile_noise();fast.apply_modifiers();trim_plants();bpy.data.objects['bounce_master'].hide_render=True;sun(61.);save('film.blend')
 def uplight(x,y,z,tx,ty,tz,w,ang=46,soft=.04,name='up'):
     l=bpy.data.lights.new(name,'SPOT');l.energy=w;l.spot_size=math.radians(ang);l.spot_blend=.8;l.shadow_soft_size=soft;l.use_temperature=True;l.temperature=2700;o=bpy.data.objects.new('U_'+name,l);p=mathutils.Vector((x,y,z));o.location=p;o.rotation_euler=(mathutils.Vector((tx,ty,tz))-p).to_track_quat('-Z','Y').to_euler();bpy.context.scene.collection.objects.link(o)
 def dusk():
