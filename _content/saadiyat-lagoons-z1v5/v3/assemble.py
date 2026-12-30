@@ -35,7 +35,7 @@ def over(a,m,c,k):return a+(rgb(c)-a)*(m*k)
 # ---- opening caption, room labels
 CAP_T=470;CAPT=place(run(CAPTION,30,500),None,CAP_T);CAPS=soft(CAPT,6)
 LAB=[(place(run(n,26,500),96,1172),place(run(d,22,400),96,1212)) for _,_,n,d in ROOMS];LABS=[np.clip(soft(np.maximum(a,b),7,2)*1.3,0,1) for a,b in LAB]
-_y,_x=np.mgrid[0:H,0:W].astype(np.float32);POOL=np.exp(-(((_x-300)/430)**2+((_y-1205)/135)**2)**1.0)[...,None]          # soft shade under a room label, no plate
+_y,_x=np.mgrid[0:H,0:W].astype(np.float32);_g=np.clip((_y-880)/315,0,1);_h=np.clip((_y-1240)/680,0,1);_v=np.clip((_x-520)/900,0,1);POOL=(_g*_g*(3-2*_g)*(1-.55*_h*_h*(3-2*_h))*(1-.45*_v))[...,None]*.42;HALO=[np.clip(soft(np.maximum(a,b),30,2)*2.2,0,1) for a,b in LAB]          # full-width soft lower shade under a room label, matching the one at the top; no plate, no blob
 TOPS=np.clip(1-_y[...,None]/620,0,1)**1.4;SCRIM=np.clip(1-(_y[...,None]-60)/880,0,1);SCRIM=SCRIM*SCRIM*(3-2*SCRIM)
 # ---- official lockup: full for 3 s, then the wordmark alone, smaller
 _l=Image.open(LOCKUP).convert('RGBA').getchannel('A');_c=np.asarray(_l).max(0);_gap=next(i for i in range(500,900) if _c[i:i+40].max()==0);WM=_l.crop((0,0,_gap,_l.height));WM=WM.crop(WM.getbbox());REST=_l.crop((_gap,0,_l.width,_l.height));RX=_gap
@@ -89,9 +89,9 @@ def finish(a,f):
         o=1-sm((t-9.)/.9);a=a+(rgb(BASE)-a)*np.maximum(SCRIM*.60*o,TOPS*.42*(1-o))
         c=sm((t-.5)/.5)*(1-sm((t-9.)/.4))
         if c>0:a=over(over(a,CAPS,BASE,.5*c),CAPT,CLOUD,c)
-        for (t0,t1,_,_),(n,d),s in zip(ROOMS,LAB,LABS):
+        for (t0,t1,_,_),(n,d),s,h in zip(ROOMS,LAB,LABS,HALO):
             k=sm((t-t0-.5)/.5)*(1-sm((t-t1+1.)/.5))
-            if k>0:a=over(a,POOL,BASE,.80*k);a=over(a,s,BASE,.60*k);a=over(over(a,n,CLOUD,k),d,MIST,k)
+            if k>0:a=a*(1-POOL*k)*(1-h*.66*k);a=over(a,s,BASE,.60*k);a=over(over(a,n,CLOUD,k),d,MIST,k)
         z,z2,d,s,op=corner(f);g=1.;a=over(a,s,BASE,.40*g);a=over(a,z,'#FFFFFF',op);a=over(a,z2,'#FFFFFF',1.);a=over(a,d,CLOUD,.45);a=a*live
     else:a=a*0
     if f>=1104:a=np.maximum(a,endcard(f))
