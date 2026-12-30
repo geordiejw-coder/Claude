@@ -91,7 +91,7 @@ def finish(a,f):
         if c>0:a=over(over(a,CAPS,BASE,.5*c),CAPT,CLOUD,c)
         for (t0,t1,_,_),(n,d),s in zip(ROOMS,LAB,LABS):
             k=sm((t-t0-.5)/.5)*(1-sm((t-t1+1.)/.5))
-            if k>0:a=over(a,POOL,BASE,.62*k);a=over(a,s,BASE,.45*k);a=over(over(a,n,CLOUD,k),d,MIST,k)
+            if k>0:a=over(a,POOL,BASE,.80*k);a=over(a,s,BASE,.60*k);a=over(over(a,n,CLOUD,k),d,MIST,k)
         z,z2,d,s,op=corner(f);g=1.;a=over(a,s,BASE,.40*g);a=over(a,z,'#FFFFFF',op);a=over(a,z2,'#FFFFFF',1.);a=over(a,d,CLOUD,.45);a=a*live
     else:a=a*0
     if f>=1104:a=np.maximum(a,endcard(f))
