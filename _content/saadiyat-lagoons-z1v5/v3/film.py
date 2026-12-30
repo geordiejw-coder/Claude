@@ -192,6 +192,11 @@ def dusk():
               (3.45,32.3,.02,3.45,30.9,5.9,230,44),(9.05,32.3,.02,9.05,30.9,5.9,170,30),(13.4,31.9,.02,13.4,30.6,5.2,150,34),(11.2,32.4,.02,11.2,30.8,5.8,110,44),(16.9,35.4,.02,17.5,35.2,2.4,30,70),(16.9,28.9,.02,17.5,28.9,2.4,42,70),(3.05,32.5,.02,3.0,31.35,1.9,30,50),(14.75,30.8,.02,14.75,29.75,1.9,26,50),(15.0,35.6,.02,14.4,36.5,.8,30,75),(1.2,27.2,.02,.62,28.0,1.2,30,80)):uplight(*a[:6],a[6]*2.7,ang=a[7])
     for x in(2.6,4.4,6.2,8.0,9.8,11.6):uplight(x,30.98,3.07,x,31.7,0,34,ang=105,name='soffit')          # recessed canopy downlights grazing terrace and lawn edge
     bpy.data.materials['ground_mix'].node_tree.nodes['haze'].inputs[0].default_value=(.030,.050,.105,1)
+    # flat-roof gravel: warm and dark at dusk, so the sky's blue on it cannot be mistaken for water
+    m=bpy.data.materials['roof_gravel'];t=m.node_tree;b=next(n for n in t.nodes if n.type=='BSDF_PRINCIPLED');i=b.inputs['Base Color'];x=t.nodes.new('ShaderNodeMix');x.data_type='RGBA';x.blend_type='MULTIPLY';x.inputs[0].default_value=1.;x.inputs[7].default_value=(.30,.16,.075,1)
+    if i.is_linked:q=i.links[0].from_socket;t.links.new(q,x.inputs[6])
+    else:x.inputs[6].default_value=i.default_value
+    t.links.new(x.outputs[2],i);b.inputs['Specular IOR Level'].default_value=.05
 def key_camera(a,b,shot):
     """keyframes only so the renderer can motion-blur the camera"""
     c=bpy.data.objects.get('film_cam')
