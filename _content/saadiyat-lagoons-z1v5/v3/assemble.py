@@ -95,8 +95,22 @@ def finish(a,f):
     else:a=a*0
     if f>=1104:a=np.maximum(a,endcard(f))
     return np.clip(a+.5,0,255).astype(np.uint8)
+def horizon(a):
+    """tints the distance haze to the sky just above it, so the far edge of the lawn melts into the sky instead of showing a pale band"""
+    B=np.asarray(Image.fromarray(a[...,2].astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5)),np.float32);h,w=B.shape;n=h//4;J=B[12:n+12]-B[:n];X=[];Y=[]
+    for x in range(8,w-8,8):
+        c=J[:,x];i=int(np.argmax(c>8))
+        if c[i]>8 and B[max(i-1,0),x]>140 and B[i+12,x]>170:k=i+int(np.argmax(c[i:i+12]));X.append(x);Y.append(k+6)
+    if len(X)>8:
+        X=np.array(X);Y=np.array(Y);k=np.abs(Y-np.median(Y))<20;p=np.polyfit(X[k],Y[k],1);line=np.polyval(p,np.arange(w))
+    elif a[0,:,2].mean()>150 and (a[0,:,0]-a[0,:,2]).mean()<9:line=np.full(w,-30.)
+    else:return a
+    y=np.arange(h)[:,None]-line[None];below=np.clip((130-y)/50,0,1)*np.clip(a[...,2]/193,0,1);edge=np.clip((a[...,2]-176)/17,0,1);k=np.where(y>8,below,np.where(y>-10,edge,0))
+    return a+k[...,None]*np.array(HZ['shift'],np.float32)
+HZ={'shift':(-7,-13,-17)} # sky at the horizon (191,182,176) minus haze (198,195,193)
 def load(raw,s,f):
     im=Image.open(f'{raw}/{s}_{f:04d}.png').convert('RGB')
+    if s=='live' and 224<=f<=258:im=Image.fromarray(horizon(np.asarray(im,np.float32)).clip(0,255).round().astype(np.uint8))
     if im.size!=(W,H):im=im.resize((W,H),Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.1,45,0))
     return np.asarray(im,np.float32)
 def frame(raw,f):
