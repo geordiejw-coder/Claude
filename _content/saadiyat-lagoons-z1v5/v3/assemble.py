@@ -79,6 +79,7 @@ def endcard(f):
 # ---- edit
 def shots(f):
     if 79<=f<89:u=sm((f-78)/11);return [('slab',1-u),('live',u)]
+    if 105<=f<114:u=sm((f-104)/10);return [('bare',1-u),('live',u)]
     for a,b,x,y in CUTS:
         if x<=f<y:u=sm((f-x+1)/(y-x+1));return [(a,1-u),(b,u)]
     e=[c[3] for c in CUTS];n=['live','living','kitchen','master','dusk'];i=sum(f>=q for q in e);return [(n[i],1.)] if f<BLACK[1] else []
