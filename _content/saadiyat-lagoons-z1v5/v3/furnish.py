@@ -306,7 +306,7 @@ def outdoor():
     for dx,s in((.75,-1),(1.5,-1),(0,1),(.75,1),(1.5,1)):
         for o in clone(c):o.matrix_basis=T(cx-.75+dx,cy+s*.72,0,0 if s<0 else 180)@T(cx-.75,cy-.72,0).inverted()@o.matrix_basis
     bowl('stoneware_dark',.17,.08,cx,cy,.75)
-    for x,y,r,h,k,rz in((11.9,24.35,.36,.62,.9,80),(16.6,23.4,.36,.62,.85,190),(16.5,28.6,.34,.6,.8,20),(16.7,26.2,.3,.5,.7,300)):planter(x,y,-.012,r,h,col=E_);olive(x,y,h-.09,k,rz,E_)
+    for x,y,r,h,k,rz in((11.9,24.35,.36,.62,.9,80),(16.6,23.4,.36,.62,.85,190),(16.5,28.6,.34,.6,.8,20),(16.7,26.2,.3,.5,.7,300)):planter(x,y,-.012,r,h,col=E_);prune(olive(x,y,h-.09,k,rz,E_),(lambda p:p[:,1]>24.80) if x<12 else (lambda p:p[:,0]<14.10))
     for o in set(bpy.data.objects)-n0:
         for u in list(o.users_collection):u.objects.unlink(o)
         link(o,E_)

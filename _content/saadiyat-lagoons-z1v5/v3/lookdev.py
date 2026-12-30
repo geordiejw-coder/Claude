@@ -217,11 +217,12 @@ VERGE=((3.7,37.9),(8.6,37.9),(7.0,40.2),(13.9,37.7),(13.6,41.5))      # street-s
 def bounce():
     """photographer's reflector: large soft source just inside the balcony, invisible to camera and reflections"""
     l=bpy.data.lights.new('bounce_master','AREA');l.shape='RECTANGLE';l.size=3.2;l.size_y=1.6;l.energy=28;l.use_temperature=True;l.temperature=4700;o=bpy.data.objects.new('bounce_master',l);p=mathutils.Vector((4.2,29.6,FF+2.75));o.location=p;o.rotation_euler=(mathutils.Vector((4.7,27.0,FF+.6))-p).to_track_quat('-Z','Y').to_euler();o.visible_camera=o.visible_glossy=o.visible_transmission=False;bpy.context.scene.collection.objects.link(o)
-def clip_plants(x0=.02,x1=21.98,y0=.02,y1=35.98):
+def clip_plants(x0=.02,x1=21.98,y0=.02,y1=35.98,inside=False):
     """dollhouse only: planting is trimmed at the boundary wall so nothing floats outside the plot"""
     c=0
     for o in list(bpy.data.collections['COL_EXTERIOR_POD'].objects):
         if o.type!='MESH' or o.hide_render or not o.name.startswith(('searsia','didelta','wild','grass','shrub','island')):continue
+        if inside and not(x0<o.matrix_basis.translation.x<x1 and y0<o.matrix_basis.translation.y<y1):continue
         M=np.array(o.matrix_basis);me=o.data;v=np.empty(len(me.vertices)*3,np.float32);me.vertices.foreach_get('co',v);v=v.reshape(-1,3)@M[:3,:3].T+M[:3,3];b=(v[:,0]<x0)|(v[:,0]>x1)|(v[:,1]<y0)|(v[:,1]>y1)
         if not b.any():continue
         import bmesh as B;o.data=me.copy();q=B.new();q.from_mesh(o.data);q.verts.ensure_lookup_table();B.ops.delete(q,geom=[q.verts[i] for i in np.nonzero(b)[0]],context='VERTS');q.to_mesh(o.data);q.free();c+=1

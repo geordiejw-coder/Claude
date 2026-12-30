@@ -1,0 +1,18 @@
+"""Resumable draft renderer: every frame is its own PNG, finished frames are skipped, a crash costs one frame.
+ python render.py live|day|master OUT [--frame-start a --frame-end b --step n --size 720x1280 --spp 16]"""
+import argparse,time
+from film import *
+RANGE=dict(live=(0,ENTRY[1]),day=(ENTRY[0],CUT[1]),master=(CUT[0],END3D));FILE=dict(live='film.blend',day='lit_day.blend',master='lit_master.blend')
+def setup(shot,spp,size):
+    load(FILE[shot]);settings(spp,0.);s=bpy.context.scene;r=s.render;c=s.cycles;r.resolution_x,r.resolution_y=size;c.use_adaptive_sampling=False;c.max_bounces=6 if shot=='live' else 7;c.diffuse_bounces=2 if shot=='live' else 0;c.glossy_bounces=2 if shot=='live' else 3;c.transmission_bounces=4;c.transparent_max_bounces=20;c.denoising_prefilter='FAST'
+    r.use_motion_blur=True;r.motion_blur_shutter=.30;r.image_settings.compression=20;return s
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('shot');p.add_argument('out');p.add_argument('--frame-start',type=int);p.add_argument('--frame-end',type=int);p.add_argument('--step',type=int,default=1);p.add_argument('--size',default='720x1280');p.add_argument('--spp',type=int,default=16);a=p.parse_args()
+    lo,hi=RANGE[a.shot];lo=a.frame_start if a.frame_start is not None else lo;hi=a.frame_end if a.frame_end is not None else hi;os.makedirs(a.out,exist_ok=True);todo=[f for f in range(lo,hi,a.step) if not os.path.exists(f'{a.out}/{a.shot}_{f:04d}.png')]
+    if not todo:print('nothing to do');sys.exit()
+    s=setup(a.shot,a.spp,tuple(map(int,a.size.split('x'))));sh='master' if a.shot=='master' else 'main'
+    if a.shot=='live':prepare()
+    key_camera(lo,hi,sh);t0=time.time()
+    for i,f in enumerate(todo):
+        if a.shot=='live':build(f);door(f)
+        s.frame_set(f);camera(f,sh);look(f,sh);q=f'{a.out}/{a.shot}_{f:04d}.png';s.render.filepath=q+'.part.png';bpy.ops.render.render(write_still=True);os.replace(q+'.part.png',q);print(f'FRAME {a.shot} {f} {i+1}/{len(todo)} avg {(time.time()-t0)/(i+1):.1f}s',flush=True)
