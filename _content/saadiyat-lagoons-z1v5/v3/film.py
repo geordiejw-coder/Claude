@@ -138,6 +138,7 @@ def build(f):
         elif t=='flat':k0=out(seg(q,126,150));dz=-.05*(1-k0);h=k0<=0
         elif t=='bed':a0=138+(37.6-r[1])*.7+r[2]*.35;k0=out(seg(q,a0,a0+16));dz=-.05*(1-k0);h=k0<=0
         elif t=='turf':k=out(seg(q,130,160));z0=-.020
+        elif t=='fill':k=out(seg(q,130,160))*(1-sm(seg(q,r[1]+2,r[1]+12)));z0=-.020
         elif t in('line','park'):h=q<(108 if t=='line' else 150) or (t=='line' and q>=296)
         elif t=='garden':k=out(seg(q,150+(37.6-r[1])*1.15+r[2]*.5,184+(37.6-r[1])*1.15+r[2]*.5));z0=-.1
         if k<=.002:h=True
@@ -198,9 +199,29 @@ def key_camera(a,b,shot):
     for f in range(a-1,b+2):camera(beat(f,shot),shot);c=bpy.data.objects['film_cam'];c.keyframe_insert('location',frame=f);c.keyframe_insert('rotation_euler',frame=f)
     for fc in c.animation_data.action.layers[0].strips[0].channelbag(c.animation_data.action_slot).fcurves:
         for k in fc.keyframe_points:k.interpolation='LINEAR'
+def fill_turf():
+    """while the house builds, grow turf in the slots kept for beds and pod too, so the lawn is never seen with holes; it sinks as each one arrives"""
+    import numpy as np
+    from furnish import DRIFT,PAVED,HOUSE
+    src=next(o.data for o in bpy.data.objects if o.name.startswith('turf') and len(o.data.vertices)==28000);n=5600;V=np.empty(n*15,np.float32);src.vertices.foreach_get('co',V);V=V.reshape(n,5,3);uv=np.empty(n*14,np.float32);src.uv_layers[0].data.foreach_get('uv',uv);uv=uv.reshape(n,7,2);c0=V[:,:2,:2].mean(1);pod=HOUSE[-1]
+    holes=[(cx-w/2-.1,cx+w/2+.1,cy-d/2-.1,cy+d/2+.1,(cx,cy,(w+.06)/2,(d+.06)/2),138+(37.6-cy)*.7+cx*.35) for cx,cy,w,d,_ in DRIFT]+[(*pod,None,166.)]
+    for x0,x1,y0,y1,e,a0 in holes:
+        P,U=[],[];cx,cy=(x0+x1)/2,(y0+y1)/2
+        for i in range(math.floor(x0),math.ceil(x1)):
+            for j in range(math.floor(y0),math.ceil(y1)):
+                x,y=c0[:,0]+i,c0[:,1]+j;k=(x>x0)&(x<x1)&(y>y0)&(y<y1)
+                if e:k&=(np.abs((x-e[0])/e[2])**2.6+np.abs((y-e[1])/e[3])**2.6)<=1.02
+                for a,b,c,d in PAVED+[h for h in HOUSE if h is not pod]:k&=~((x>a-.012)&(x<b+.012)&(y>c-.012)&(y<d+.012))
+                P.append(V[k]+np.array([i-cx,j-cy,0],np.float32));U.append(uv[k])
+        P=np.concatenate(P);U=np.concatenate(U);m=len(P)
+        if not m:continue
+        me=bpy.data.meshes.new('fill');q=np.arange(m)[:,None]*5;me.vertices.add(5*m);me.vertices.foreach_set('co',P.ravel().astype(np.float32));me.loops.add(7*m);me.loops.foreach_set('vertex_index',np.concatenate([q+np.array([0,1,3,2]),q+np.array([2,3,4])],1).ravel().astype(np.int32));me.polygons.add(2*m);me.polygons.foreach_set('loop_start',(np.arange(m)[:,None]*7+np.array([0,4])).ravel().astype(np.int32));me.update(calc_edges=True);me.uv_layers.new(name='UVMap').data.foreach_set('uv',U.ravel().astype(np.float32));me.shade_smooth();me.materials.append(src.materials[0])
+        o=bpy.data.objects.new('fill',me);bpy.data.collections['COL_EXTERIOR_POD'].objects.link(o);o.matrix_basis=mathutils.Matrix.Translation((cx,cy,-.020));BASE[o.name]=o.matrix_basis.copy();ROLE[o.name]=('fill',a0)
+    bpy.context.view_layer.update()
 def state(shot):
     """one-off scene state for a live-lit shot"""
     prepare()
+    if shot=='live':fill_turf()
     if shot=='dusk':build(400);door(320);dusk()
     if shot=='master':build(400);door(420);sun(74.);bpy.data.objects['bounce_master'].hide_render=False
 def tick(n,shot):
