@@ -9,7 +9,7 @@ V1=[(0,0),(.07,0),(.085,.01),(.13,.10),(.135,.17),(.10,.25),(.045,.29),(.04,.33)
 V2=[(0,0),(.055,0),(.075,.05),(.08,.20),(.06,.34),(.03,.40),(.028,.47),(.036,.48),(.030,.48),(.022,.46),(0,.40)]
 V3=[(0,0),(.11,0),(.16,.04),(.19,.14),(.17,.25),(.10,.31),(.085,.325),(.095,.34),(.085,.342),(.07,.32),(0,.28)]
 def planter(x,y,z,r,h,m='raw_stone',col=C):
-    put([lathe('planter',m,[(0,0),(r*.72,0),(r*.78,.015),(r*.95,h*.55),(r,h-.02),(r*.985,h),(r*.86,h),(r*.84,h-.05),(0,h-.07)],64,col=col)],x,y,z);put([lathe('soil',"soil",[(0,h-.055),(r*.85,h-.06)],32,col=col,sub=0)],x,y,z)
+    put([lathe('planter',m,[(0,0),(r*.72,0),(r*.78,.015),(r*.95,h*.55),(r,h-.02),(r*.985,h),(r*.86,h),(r*.84,h-.05),(0,h-.07)],64,col=col)],x,y,z);put([lathe('soil',"soil",[(r*.85,h-.06),(0,h-.055)],32,col=col,sub=0)],x,y,z)
 def olive(x,y,z,s,rz=0,col=C):return ast('tree_small_02',['tree_small_02_trunk','tree_small_02_LOD1'],x,y,z,rz,s=s,col=col)
 def trim(obs,xm,ym):
     """prune foliage that would pass through a wall or pane"""
@@ -114,7 +114,7 @@ def art(c,u,z,w,h,ax,sg):
         for i in range(nu+1):
             a,b=i/nu,j/nv;X,Y=(a-.5)*w,(b-.5)*h;r=math.hypot(X+.18*w,Y+.30*h);d=.012*math.tanh(8*math.sin(r*13))*(1 if r>.18 else .3)*min(1,6*min(a,1-a,b,1-b)+.0);d+=.006*math.sin(9*X+4*Y)
             q=c+sg*(.022+d);V.append((q,u+X,z+Y) if ax=='x' else (u+X,q,z+Y));UV.append((X,Y))
-    k=nu+1;F=[(j*k+i,j*k+i+1,(j+1)*k+i+1,(j+1)*k+i) for j in range(nv) for i in range(nu)];mesh_obj('art_relief',C,V,F,'plaster_art',bev=0,uv=[UV[v] for f in F for v in f]).data.shade_smooth()
+    k=nu+1;F=[(j*k+i,j*k+i+1,(j+1)*k+i+1,(j+1)*k+i) for j in range(nv) for i in range(nu)];F=[q[::-1] for q in F] if (ax=='x')!=(sg>0) else F;mesh_obj('art_relief',C,V,F,'plaster_art',bev=0,uv=[UV[v] for f in F for v in f]).data.shade_smooth()
     f=.014;B=[(u-w/2-f,u-w/2,z-h/2-f,z+h/2+f),(u+w/2,u+w/2+f,z-h/2-f,z+h/2+f),(u-w/2,u+w/2,z-h/2-f,z-h/2),(u-w/2,u+w/2,z+h/2,z+h/2+f)];c0,c1=sorted((c,c+sg*.045));boxes('art_frame',C,'oak',[(c0,c1,a,b,p,q) if ax=='x' else (a,b,c0,c1,p,q) for a,b,p,q in B],bev=.002)
 def kitchen():
     x0,xf=2.625,3.265;o='oak'

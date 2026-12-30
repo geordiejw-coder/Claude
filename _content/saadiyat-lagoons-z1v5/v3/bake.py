@@ -97,6 +97,17 @@ def solve(spp):
             t=time.time();c.samples=sp;bpy.data.objects['sun'].hide_render=not su;ob,_,_=probe_mesh(P[a:a+CHUNK],N[a:a+CHUNK],ti);me=ob.data
             for o in bpy.context.selected_objects:o.select_set(False)
             ob.select_set(True);bpy.context.view_layer.objects.active=ob;w=me.color_attributes.new(name='b',type='FLOAT_COLOR',domain='POINT');me.color_attributes.active_color=w;s.render.bake.target='VERTEX_COLORS';bpy.ops.object.bake(type='DIFFUSE',pass_filter=filt,target='VERTEX_COLORS',use_clear=True);x=np.empty(len(me.vertices)*4,np.float32);me.color_attributes['b'].data.foreach_get('color',x);x=x.reshape(-1,3,4)[...,:3];np.save(q,x.mean(1) if ti is None else x.mean(-1));bpy.data.objects.remove(ob);print(f'SOLVE {SH} {name} {k+1}/{-(-n//CHUNK)} {time.time()-t:.0f}s mean {x.mean():.4f}',flush=True)
+def flip(names):
+    """re-light single-sided objects whose faces point into the wall behind them: turn their probes round, solve only those, splice back"""
+    global SH
+    f=f'{WORK}/probes_{SH}.npz';d=np.load(f);P,N=d['P'],d['N'].copy();J=json.load(open(f'{WORK}/probes_{SH}.json'))['dense'];real=SH;ix=np.concatenate([np.arange(J[k][0],J[k][0]+J[k][1]) for k in names]);N[ix]*=-1
+    SH=real+'_flip';np.savez(f'{WORK}/probes_{SH}.npz',P=P[ix],N=N[ix])
+    import shutil;shutil.copy(f'{WORK}/dense_{real}.blend',f'{WORK}/dense_{SH}.blend');solve(48)
+    for k in('ind','dir','tind','tdir'):
+        x=np.load(f'{WORK}/gi_{SH}_{k}_00.npy')
+        for c in np.unique(ix//CHUNK):q=f'{WORK}/gi_{real}_{k}_{c:02d}.npy';g=np.load(q);m=ix//CHUNK==c;g[ix[m]-c*CHUNK]=x[m];np.save(q,g)
+        print('FLIP',k,'mean',float(x.mean()),flush=True)
+    np.savez(f,P=P,N=N);os.remove(f'{WORK}/dense_{SH}.blend')
 def cat(name,n):return np.concatenate([np.load(f'{WORK}/gi_{SH}_{name}_{k:02d}.npy') for k in range(-(-n//CHUNK))])
 def clean(P,N,g,G,k,it=2,fill=False):
     """remove Monte-Carlo speckle using neighbours on the same surface; contact shadows and gradients survive"""
@@ -187,4 +198,4 @@ def apply():
         if o.type=='LIGHT' and o.name!='sun':bpy.data.objects.remove(o)
     w=bpy.context.scene.world;w.cycles_visibility.diffuse=False;w.cycles.sampling_method='NONE';print('applied %.0fs'%(time.time()-t));save(f'lit_{SH}.blend')
 if __name__=='__main__':
-    dict(mesh=mesh,solve=lambda:solve(int(sys.argv[3])),apply=apply)[sys.argv[1]]()
+    dict(mesh=mesh,flip=lambda:flip(sys.argv[3:]),solve=lambda:solve(int(sys.argv[3])),apply=apply)[sys.argv[1]]()
