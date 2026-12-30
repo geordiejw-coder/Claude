@@ -8,17 +8,15 @@ from film import *
 import time,bmesh
 SH=sys.argv[2] if len(sys.argv)>2 else 'day';AZM=dict(day=61.,master=74.)[SH]
 ROOM=dict(day=(2.2,14.3,24.4,31.2,-.1,FC+.1),master=(2.0,9.6,25.5,31.0,FF-.05,FC+.1))[SH]
-LEAFY=('searsia','didelta','wild','grass','tree_small_02_LOD1','island_tree','turf','palm','pachira','food','shrub')
+LEAFY=('park_','searsia','didelta','wild','grass','tree_small_02_LOD1','island_tree','turf','palm','pachira','food','shrub')
 CLOTH=('drape','sheer','shade_glow','paper_glow')          # thin, lit from both sides
 def leafy(o):return o.name.startswith(LEAFY) and 'trunk' not in o.name
 def static():
     """the finished villa at the hand-over frame, sun and set dressing of this take"""
     load('film.blend');prepare();build(400);door(420);bpy.context.view_layer.update()
-    for o in bpy.data.objects:
-        if o.name.startswith('palm') and any(math.hypot(o.matrix_basis.translation.x-a,o.matrix_basis.translation.y-b)<.6 for a,b in VERGE):o.hide_render=False
     bpy.data.objects['bounce_master'].hide_render=SH!='master';sun(AZM);bpy.context.scene.render.film_transparent=False
 def poses():
-    a,b=(ENTRY[0],CUT[1]) if SH=='day' else (CUT[0],END3D);return [pose(f,'master' if SH=='master' else 'main') for f in range(a,b,6)]
+    return [pose(beat(n,q),q) for q in(('living','kitchen') if SH=='day' else('master',)) for n in range(SHOTS[q][0]-2,SHOTS[q][1]+3,6)]
 def seen():
     """objects hit by camera rays along the take, looking through glass, cloth and foliage"""
     s=bpy.context.scene;dg=bpy.context.evaluated_depsgraph_get();hid=[o for o in bpy.data.objects if o.hide_render and not o.hide_viewport];S=set()
@@ -28,7 +26,7 @@ def seen():
         o=mathutils.Vector(p[:3]);R=mathutils.Euler((math.pi/2+p[4],0,p[3]-math.pi/2)).to_matrix()
         for i in range(34):
             for j in range(60):
-                d=R@mathutils.Vector(((i-16.5)/33*20.25/24,(j-29.5)/59*36/24,-1)).normalized();q=o.copy()
+                d=R@mathutils.Vector(((i-16.5)/33*20.25/p[5],(j-29.5)/59*36/p[5],-1)).normalized();q=o.copy()
                 for _ in range(9):
                     h,l,n,_i,b,_m=s.ray_cast(dg,q,d)
                     if not h:break
@@ -63,9 +61,10 @@ def mesh():
         if name.startswith(('glass','clear_glass')):continue
         if inr and SH=='day' and lo[2]>FF-.2 and hi[0]<9.45:inr=False      # first-floor bedroom sits over the kitchen
         far=not inr and len(o.data.vertices)>4000 and o.users_collection[0].name in('COL_FURNITURE','COL_EXTERIOR_POD') and not o.name.startswith(('bed_soil','terrace','court'))
-        if o.name not in S and not(inr and not leafy(o)):o['unseen']=1 if ROLE.get(o.name,('',))[0]=='outer' else 2;drop+=1;continue
+        cx,cy=(lo[0]+hi[0])/2,(lo[1]+hi[1])/2;view=SH=='day' and (o.name.startswith('turf') and (cy>30.4 and math.hypot(cx-10,cy-30)<42 or 17<cy<25 and 7<cx<12) or o.name.startswith('park_') and cy>34)
+        if o.name not in S and not view and not(inr and not leafy(o)):o['unseen']=1 if ROLE.get(o.name,('',))[0] in('park','turf','line','bed') or (leafy(o) and SH=='day' and (o.matrix_world.translation.y<20 or o.matrix_world.translation.x>19)) or (leafy(o) and SH=='master') else 2;drop+=1;continue
         if leafy(o) or far:
-            V,Q=world(o);i=r.integers(0,len(V),96);P+=[V[i],V[i]];N+=[Q[i],-Q[i] if leafy(o) else Q[i]];K[o.name]=(n,n+192);n+=192;continue
+            V,Q=world(o);kk=96 if not o.name.startswith(('park_','turf')) else 24;i=r.integers(0,len(V),kk);P+=[V[i],V[i]];N+=[Q[i],-Q[i] if leafy(o) else Q[i]];K[o.name]=(n,n+2*kk);n+=2*kk;continue
         t0=time.time();size=max(hi[i]-lo[i] for i in range(3));big=o.name.startswith(('walls_','slab_FF','floor_GF','roof_slab','void_band','parquet'))
         if inr and big:
             # finest where the camera lives: split off nothing, just use a fine grid on the shell
@@ -163,7 +162,7 @@ def apply():
     for k,(a,b) in J['leafy'].items():
         o=bpy.data.objects.get(k)
         if o:
-            q=np.sort(g[a:b],0)[8:-8].mean(0);o.color=(*map(float,q),1)
+            q=np.sort(g[a:b],0)[(b-a)//24:-((b-a)//24)].mean(0);o.color=(*map(float,q),1)
             for m in o.data.materials:PLANTM.add(m.name)
     shell=('walls_','slab_FF','floor_GF','roof_slab','void_band','parquet','skirting','bulkhead')
     for k,(a,m,c) in J['dense'].items():

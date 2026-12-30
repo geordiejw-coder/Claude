@@ -141,7 +141,7 @@ def trims():
     boxes('shadow_gap_GF','COL_SHELL_FF','gap',B[:4],bev=0);boxes('shadow_gap_FF','COL_ROOF_CEILINGS','gap',B[4:],bev=0)
 def pod():
     x0,x1,y0,y1=P['pod'];c='COL_EXTERIOR_POD';h=3.05;g0,g1=30.15,34.75;s='pod_stone'
-    solid('pod_walls',c,[(x0,x1,y0,y1,0,h)],[(x0+.22,x1-.2,y0+.2,y1-.2,.05,h-.15),(x0-1,x0+.6,g0,g1,.05,2.5),(x0-1,x0+.14,g0-.12,g1+.12,-1,2.78),(x0-1,x0+.10,28.05,29.75,-1,2.86)],[s,'marble_floor','ceiling'],pick=lambda d,p:1 if d[2]>0 and p[2]<.2 else 2 if d[2]<0 and p[2]>2.8 else 0,bev=.005)
+    solid('pod_walls',c,[(x0,x1,y0,y1,-.10,h)],[(x0+.22,x1-.2,y0+.2,y1-.2,.05,h-.15),(x0-1,x0+.6,g0,g1,.05,2.5),(x0-1,x0+.14,g0-.12,g1+.12,-.03,2.78),(x0-1,x0+.10,28.05,29.75,-.03,2.86)],[s,'marble_floor','ceiling'],pick=lambda d,p:1 if d[2]>0 and p[2]<.2 else 2 if d[2]<0 and p[2]>2.8 else 0,bev=.005)
     B=[];z=0
     while z<h:                                       # split-face courses: real relief, as in brochure p51
         for a,b in ((y0,28.05),(29.75,g0-.12),(g1+.12,y1)):B.append((x0-.012,x0+.01,a,b,z+.002,z+.034))
@@ -151,34 +151,37 @@ def pod():
     boxes('pod_parapet',c,'pod_stone',[(x0,x1,y0,y0+.18,h+.05,h+.20),(x0,x1,y1-.18,y1,h+.05,h+.20),(x0,x0+.18,y0+.18,y1-.18,h+.05,h+.20),(x1-.18,x1,y0+.18,y1-.18,h+.05,h+.20)],bev=.004);box('pod_gravel',c,'roof_gravel',x0+.18,x1-.18,y0+.18,y1-.18,h+.05,h+.09,bev=0)
     boxes('pod_slats',c,'slat',[(x0-.02,x0+.09,28.08+i*.072,28.08+i*.072+.038,.02,2.86) for i in range(23)],bev=.003);box('pod_slat_back',c,'alu_dark',x0+.09,x0+.10,28.05,29.75,0,2.86,bev=0)
     glazing('pod',c,'y',g0,g1,x0+.18,.05,2.5,4,t=.06,d=.09,fm='bronze')
+K_=math.sqrt(P['areas']['plot_sqm']/(22*36));PLOT=(0.,round(22*K_,3),0.,round(36*K_,3))      # the drawn 22 x 36 m outline scaled to the 865.49 sqm title area; street + west edges carry the carport block, so the extra depth falls to the rear and east
 def site():
-    c='COL_EXTERIOR_POD';e='marble'
+    """everything lies flush in ONE flat lawn: no wall, gate, kerb, edging, bed box or plinth"""
+    c='COL_EXTERIOR_POD';z=-.012
     def tiles(n,m,x0,x1,y0,y1,z,tx,ty,g=.004,t=.03):
         nx,ny=max(1,round((x1-x0)/tx)),max(1,round((y1-y0)/ty));w,h=(x1-x0)/nx,(y1-y0)/ny
         return boxes(n,c,m,[(x0+i*w+g/2,x0+(i+1)*w-g/2,y0+j*h+g/2,y0+(j+1)*h-g/2,z-t,z) for i in range(nx) for j in range(ny)],bev=.0025,seg=1)
-    # one real joint pattern, 900 x 900 stone; terrace is flush with the interior floor
-    tiles('terrace',"paving",1.30,17.35,30.55,33.10,-.012,.9,.85);tiles('terrace_E',"paving",14.06,17.35,24.0,30.55,-.012,.82,.82);tiles('court',"paving",9.36,17.35,21.45,24.0,-.012,.9,.85);tiles('court2',"paving",9.36,14.06,24.0,24.86,-.012,.9,.86)
-    box('bed_soil',c,'soil',0,22,0,36,-.30,-.075,bev=0)
-    box('lawn',c,'lawn',1.30,17.35,33.12,34.42,-.09,-.035,bev=0);box('lawn_front',c,'lawn',11.5,18.3,2.1,5.6,-.09,-.035,bev=0)
-    boxes('lawn_edge',c,'corten',[(1.30,17.35,33.105,33.115,-.08,-.018),(1.30,17.35,34.42,34.43,-.08,-.01)],bev=0)
-    boxes('steps_W',c,'paving',[(1.0,2.0,8.4+i*1.02,8.4+i*1.02+.94,-.07,-.015) for i in range(21)],bev=.006);boxes('steps_E',c,'paving',[(18.65,19.6,1.2+i*1.02,1.2+i*1.02+.94,-.07,-.015) for i in range(24)],bev=.006)
-    boxes('steps_pod',c,'paving',[(16.45,17.40,31.0+i*.62,31.0+i*.62+.54,-.07,.0) for i in range(0)] or [(17.36,17.48,30.2,34.7,-.05,.02)],bev=.004)
-    tiles('drive',"paver_warm",3.25,9.3,.1,12.0,-.02,.42,.21,.006);tiles('entry_path',"paving",9.32,11.25,.1,12.05,-.015,.95,.95)
-    # boundary wall: clean white render with coping, gate to street
-    w=2.2;solid('boundary',c,[(-.2,0,-.2,36.2,-.3,w),(22,22.2,-.2,36.2,-.3,w),(-.2,22.2,36,36.2,-.3,w),(-.2,22.2,-.2,0,-.3,w)],[(3.3,9.3,-1,1,-.02,3),(9.6,10.9,-1,1,-.02,3)],['render_white'],bev=.006)
-    solid('boundary_cap',c,[(-.22,.02,-.22,36.22,w,w+.05),(21.98,22.22,-.22,36.22,w,w+.05),(-.22,22.22,35.98,36.22,w,w+.05),(-.22,22.22,-.22,.02,w,w+.05)],[(3.3,9.3,-1,1,2,3),(9.6,10.9,-1,1,2,3)],['pod_stone'],bev=.005)
-    boxes('gate',c,'slat',[(3.32+i*.1,3.32+i*.1+.06,-.12,-.08,.02,2.15) for i in range(60)]+[(9.62+i*.1,9.62+i*.1+.06,-.12,-.08,.02,2.15) for i in range(13)],bev=.002)
+    tiles('terrace',"paving",1.30,17.35,30.55,33.10,z,.9,.85);tiles('terrace_E',"paving",14.06,17.35,24.0,30.55,z,.82,.82);tiles('court',"paving",9.36,17.35,21.45,24.0,z,.9,.85);tiles('court2',"paving",9.36,14.06,24.0,24.86,z,.9,.86)
+    boxes('steps_W',c,'paving',[(1.0,1.9,8.4+i*1.08,8.4+i*1.08+.90,-.05,z) for i in range(20)],bev=.004);boxes('steps_E',c,'paving',[(18.75,19.65,1.2+i*1.08,1.2+i*1.08+.90,-.05,z) for i in range(23)],bev=.004)
+    tiles('drive',"paver_warm",3.25,9.3,.02,12.0,z,.42,.21,.006);tiles('entry_path',"paving",9.32,11.25,.02,12.05,z,.95,.95)
+    x0,x1,y0,y1=PLOT;w=.02;boxes('plot_line',c,'plot_line',[(x0,x1,y0,y0+w,.020,.0205),(x0,x1,y1-w,y1,.020,.0205),(x0,x0+w,y0+w,y1-w,.020,.0205),(x1-w,x1,y0+w,y1-w,.020,.0205)],bev=0)
+    print('plot',PLOT,'%.2f sqm'%((x1-x0)*(y1-y0)))
 def plan_plate():
-    """the 1:100 ground-floor plan at true scale, pool provision removed (no pool is part of this film)"""
-    from PIL import Image
-    src=os.environ.get('SAADIYAT_PACK');im=Image.open(os.path.join(src,P['source'].split(',')[0])).convert('L');s=49.5;x0,y1=1336,2020
-    a=np.asarray(im.crop((x0-int(3.2*s),y1-int(37.2*s),x0+int(23*s),y1+int(.6*s)))).copy()
-    def wipe(xa,xb,ya,yb):a[int((37.2-yb)*s):int((37.2-ya)*s),int((3.2+xa)*s):int((3.2+xb)*s)]=255
-    wipe(3.0,15.6,31.4,35.6);wipe(-3.2,-.25,-1,38);wipe(-1,23,36.2,38)
-    im=Image.fromarray(a).resize((a.shape[1]*3,a.shape[0]*3),Image.LANCZOS);b=np.asarray(im,float);b=np.clip((b-60)*1.35,0,255)
-    ink=np.array([38,40,46.]);paper=np.array([238,234,226.]);t=(b/255)[...,None];Image.fromarray((ink+(paper-ink)*t).astype(np.uint8)).save(os.path.join(WORK,'plan.png'))
-    X0,X1,Y0,Y1=-3.2,23,-.6,37.2;hh=a.shape[0]/s;ww=a.shape[1]/s
-    mesh_obj('plan_plate','COL_PLAN_2D',[(X0,-.6,-.0),(X0+ww,-.6,0),(X0+ww,-.6+hh,0),(X0,-.6+hh,0)],[(0,1,2,3)],'plan',bev=0,uv=[(0,0),(1,0),(1,1),(0,1)])
+    """1:100 ground-floor linework at true scale, as ink only (no sheet edge). Printed text, dimension strings, pool provision, gate and the 22 x 36 m wall are taken out; the plot outline is redrawn at 865.49 sqm"""
+    from PIL import Image;from scipy import ndimage as nd
+    src=os.environ.get('SAADIYAT_PACK');im=Image.open(os.path.join(src,P['source'].split(',')[0])).convert('L');s=49.5;ox,oy=1336,2020;M=1.;Xm,Ym=PLOT[1]+M,PLOT[3]+M
+    G=np.asarray(im);H,W_=int((Ym+M)*s),int((Xm+M)*s);a=np.full((H,W_),255,np.uint8);x0,y0=ox-int(M*s),oy-int(Ym*s);sy0=max(y0,0);q=G[sy0:oy+int(M*s),x0:x0+W_];a[sy0-y0:sy0-y0+q.shape[0],:q.shape[1]]=q
+    def wipe(xa,xb,ya,yb):a[max(int((Ym-yb)*s),0):int((Ym-ya)*s),max(int((M+xa)*s),0):int((M+xb)*s)]=255
+    wipe(3.0,15.6,31.4,35.6);wipe(-2,.15,-2,60);wipe(21.78,60,-2,60);wipe(-2,60,35.78,60);wipe(-2,60,-2,.15);wipe(1.92,11.6,-1,.95);wipe(9.3,11.6,.5,1.7);wipe(5.2,8.0,4.1,4.7);wipe(18.7,21.3,31.4,32.2)
+    b=a<215;l,n=nd.label(b,np.ones((3,3)));k=0
+    for i,o in enumerate(nd.find_objects(l)):                     # printed lettering = small loose marks
+        h,w=o[0].stop-o[0].start,o[1].stop-o[1].start
+        if max(h,w)<.30*s and not (min(h,w)<=2 and max(h,w)>=5):a[o][l[o]==i+1]=255;k+=1
+    # lettering that touches itself or furniture: only its dark strokes go, the grey furniture lines underneath stay
+    for x0_,y0_,x1_,y1_ in ((238,350,306,392),(350,350,432,391),(598,424,682,459),(263,628,346,667),(200,783,232,802),(248,881,322,912),(347,914,420,953),(431,914,437,931),(203,970,247,989),(289,1002,333,1016),(300,1016,333,1047),(347,1002,376,1016),(346,1016,406,1031),(308,1068,380,1100),(490,1039,560,1057),(748,848,786,882),(646,839,686,856),(788,1064,858,1101),(728,1196,772,1214),(850,1181,880,1196),(846,1197,912,1213),(770,1340,852,1375),(80,1465,122,1480),(80,1481,143,1498),(82,1580,152,1602),(92,1715,156,1749)):
+        f_=lambda q,o:int(round((q*3+o)/3));q=a[f_(y0_,300):f_(y1_,300),f_(x0_,0):f_(x1_,0)];q[nd.binary_dilation(q<135,np.ones((3,3)),iterations=1)]=255
+    a[a>222]=255
+    u=3;im=Image.fromarray(a).resize((W_*u,H*u),Image.LANCZOS);b=np.clip((np.asarray(im,float)-60)*1.35,0,255);S=s*u
+    def line(xa,xb,ya,yb):b[int(round((Ym-yb)*S)):int(round((Ym-ya)*S)),int(round((M+xa)*S)):int(round((M+xb)*S))]=30
+    X0,X1,Y0,Y1=PLOT;t=.035;line(X0,X1,Y0,Y0+t);line(X0,X1,Y1-t,Y1);line(X0,X0+t,Y0,Y1);line(X1-t,X1,Y0,Y1);o=np.zeros((*b.shape,3),np.uint8);o[...]=b[...,None];Image.fromarray(o).save(os.path.join(WORK,'plan.png'));print('plan marks removed',k)
+    w,h=W_/s,H/s;mesh_obj('plan_plate','COL_PLAN_2D',[(-M,Ym-h,0),(w-M,Ym-h,0),(w-M,Ym,0),(-M,Ym,0)],[(0,1,2,3)],'plan',bev=0,uv=[(0,0),(1,0),(1,1),(0,1)])
 if __name__=='__main__':
     reset();plan_plate();floor('GF');floor('FF');slabs();void_band();stairs();facade();roofs();trims();pod();site()
     for c in COLS:print(c,len(bpy.data.collections[c].objects))

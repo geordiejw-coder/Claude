@@ -209,10 +209,10 @@ def master():
     # floating marble console on the east wall
     box('console',C,'calacatta',8.72,9.175,26.15,29.75,z+.42,z+.60,bev=.003);boxes('console_gap',C,'gap',[(8.717,8.7205,26.35+i*.85,26.35+i*.85+.003,z+.425,z+.575) for i in(1,2,3)],bev=0)
     vase('stoneware',V3,8.95,26.80,z+.60,s=1.1);branches(8.95,26.80,z+.92,.75,200);vase('stoneware_dark',V2,8.98,27.15,z+.60,s=.9);books(8.95,28.15,z+.60,88,[(.25,.33,.032,'cloth_sand'),(.23,.30,.028,'cloth_ivory'),(.20,.26,.022,'cloth_rust')]);bowl('stoneware_dark',.07,.045,8.95,28.15,z+.682);bowl('stoneware',.16,.08,8.95,28.85,z+.60);art(9.178,28.05,z+1.62,1.75,1.05,'x',-1)
-    lounge(7.75,29.25,z,-38) ;poly('side_m','travertine',[(a+6.95,c+29.62) for a,c in blob(.38,.38,2,48)],z,z+.46,bev=.02,seg=4);vase('stoneware',V1,6.95,29.62,z+.46,s=.62)
+    lounge(3.22,28.95,z,48);poly('side_m','travertine',[(a+2.74,c+28.12) for a,c in blob(.38,.38,2,48)],z,z+.46,bev=.02,seg=4);vase('stoneware',V1,2.74,28.12,z+.46,s=.62);art(2.312,27.55,z+1.62,.95,1.25,'x',1)
     planter(8.72,30.0-.35,z,.0001,.0001) if 0 else None
     planter(8.72,25.0,z,.0001,.0001) if 0 else None
-    planter(2.85,29.45,z,.23,.40);ast('pachira_aquatica_01',['pachira_aquatica_01_leaves_d','pachira_aquatica_01_bark_d'],2.85,29.45,z+.34,30,s=1.0)
+    planter(2.80,29.72,z,.23,.40);ast('pachira_aquatica_01',['pachira_aquatica_01_leaves_d','pachira_aquatica_01_bark_d'],2.80,29.72,z+.34,30,s=1.0)
     for a,b_,s,m,yy in((4.35,4.98,31,'drape',29.98),(8.58,9.12,32,'drape',29.98),(4.95,6.05,33,'sheer',30.03),(7.45,8.6,34,'sheer',30.03)):curtain('curtain_M%d'%s,m,a,b_,yy,z,FC-.02,seed=s,amp=.05)
 def others():
     """remaining rooms: furnished to plan so the dollhouse reads as a complete home"""
@@ -247,42 +247,40 @@ def palm_mesh(seed,h,s):
     for k,a in M.m.items():
         V=np.concatenate(a.V);UV=np.concatenate(a.UV);F=[tuple(f) for q in a.Q for f in q]+[tuple(f) for q in a.T for f in q];o=mesh_obj(f'palm{seed}_{k}',E_,V,F,'palm_bark' if k=='trunk' else 'palm_leaf',bev=0,origin=(0,0,0),uv=[tuple(UV[v]) for f in F for v in f]);o.data.shade_smooth();O.append(o)
     return O
+PAVED=[(1.30,17.35,30.55,33.10),(14.06,17.35,24.,30.55),(9.36,17.35,21.45,24.),(9.36,14.06,24.,24.86),(3.25,9.3,.02,12.),(9.32,11.25,.02,12.05)]+[(1.,1.9,8.4+i*1.08,9.3+i*1.08) for i in range(20)]+[(18.75,19.65,1.2+i*1.08,2.1+i*1.08) for i in range(23)]
+HOUSE=[(2.3,14.02,24.89,30.51),(2.3,7.72,12.08,24.89),(7.6,11.4,12.1,17.2),(7.6,9.36,17.,24.95),(11.29,18.3,5.68,21.39),(0.,3.24,0.,7.68),(17.49,21.71,27.34,35.59)]
+#      centre x,y  size x,y  tall share   (planted drifts, flush in the lawn)
+DRIFT=[(.62,28.2,.85,4.2,.45),(.55,19.6,.8,5.4,.35),(.6,11.6,.8,3.8,.3),(20.9,23.6,2.3,4.6,.8),(20.8,14.6,2.2,5.6,.7),(20.9,5.6,2.2,5.2,.6),(13.6,36.55,3.8,1.35,.30),(10.25,19.4,1.4,3.7,.55),(15.0,3.3,4.8,1.3,.35),(19.6,26.55,3.4,.75,.6),(22.3,31.6,.7,5.2,.25)]
 def garden():
-    palms=[palm_mesh(1,4.6,1.05),palm_mesh(2,5.4,1.12),palm_mesh(3,3.7,.95)];spots=[(3.7,37.9,0),(8.6,37.9,1),(13.9,37.7,0),(19.2,37.9,2),(.75,29.6,2),(20.6,24.6,1),(20.3,15.2,0),(20.5,6.4,1),(7.0,40.2,1),(13.6,41.5,0),(19.5,39.8,1),(26,34,1),(26.5,24,0),(-5,16,1),(3,-4,0),(12,-5,1),(20,-4.5,0)]
+    """palms, trees and planted drifts growing straight out of the lawn"""
+    palms=[palm_mesh(1,4.6,1.05),palm_mesh(2,5.4,1.12),palm_mesh(3,3.7,.95)];spots=[(.75,29.4,2),(20.7,24.6,1),(20.4,15.2,0),(20.6,6.4,1),(21.6,36.75,0)]
+    r_=np.random.default_rng(21);far=[(12+R*math.cos(a),17+R*math.sin(a),int(r_.integers(3))) for a,R in zip(np.linspace(0,6.283,46,endpoint=False)+r_.normal(size=46)*.05,76+r_.random(46)*50)]
     used=set()
-    for i,(x,y,k) in enumerate(spots):
-        if k not in used:used.add(k);base=palms[k];put(base,x,y,-.08,i*70);ref=T(x,y,-.08,i*70);palms[k]=(base,ref)
+    for i,(x,y,k) in enumerate(spots+far):
+        if k not in used:used.add(k);base=palms[k];put(base,x,y,-.05,i*70);ref=T(x,y,-.05,i*70);palms[k]=(base,ref)
         else:
-            b,ref=palms[k]
-            for o in clone(b):o.matrix_basis=T(x,y,-.08,i*70,s=.92+.2*g.random())@ref.inverted()@o.matrix_basis
-    ex=dict(col=E_);SL='searsia_lucida';D='didelta_spinosa';R='wild_rooibos_bush';S2='shrub_02'
-    def mix(x,y,tall=False,q=1.25):
-        k=g.random();r=g.random()*360;z=-.08
-        if tall and k<.45:ast(SL,f"searsia_lucida_{'cde'[int(g.random()*3)]}_LOD1",x,y,z,r,s=q*(.65+.25*g.random()),**ex)
-        elif k<.35:ast(D,'didelta_spinosa_small_LOD1',x,y,z,r,s=q*(.55+.25*g.random()),**ex)
-        elif k<.60:ast(R,f"wild_rooibos_bush_{'abc'[int(g.random()*3)]}_LOD1",x,y,z,r,s=q*(1.1+.5*g.random()),**ex)
-        elif k<.80:ast(SL,f"searsia_lucida_{'fg'[int(g.random()*2)]}_LOD0",x,y,z,r,s=q*(.8+.3*g.random()),**ex)
+            b,ref=palms[k];z=-.05
+            for o in clone(b):o.matrix_basis=T(x,y,z,i*70,s=(.92+.2*g.random())*(1.25 if i>=len(spots) else 1))@ref.inverted()@o.matrix_basis;o.name=('park_' if i>=len(spots) else '')+o.name
+    ex=dict(col=E_);SL='searsia_lucida';D='didelta_spinosa';R='wild_rooibos_bush'
+    def mix(x,y,tall=False,q=1.):
+        k=g.random();r=g.random()*360;z=-.03
+        if tall and k<.55:ast(SL,f"searsia_lucida_{'cde'[int(g.random()*3)]}_LOD1",x,y,z,r,s=q*(.65+.25*g.random()),**ex)
+        elif k<.10:ast(D,'didelta_spinosa_small_LOD1',x,y,z,r,s=q*(.55+.25*g.random()),**ex)
+        elif k<.40:ast(R,f"wild_rooibos_bush_{'abc'[int(g.random()*3)]}_LOD1",x,y,z,r,s=q*(1.1+.5*g.random()),**ex)
+        elif k<.72:ast(SL,f"searsia_lucida_{'fg'[int(g.random()*2)]}_LOD0",x,y,z,r,s=q*(.8+.3*g.random()),**ex)
         else:ast('grass_medium_01',f"grass_medium_01_tall_{'abc'[int(g.random()*3)]}_LOD0",x,y,z,r,s=q*(1.5+.5*g.random()),**ex)
-    for y0,lo,tall in ((35.40,.36,1),(35.02,.40,0),(34.70,.46,0)):              # rear bed: three staggered layers, tall at the wall
-        x=.5+g.random()*.2
-        while x<17.2:
-            mix(x,y0+.05*g.normal(),bool(tall),1.1);x+=lo+.12*g.random()
-    for y0 in (37.0,37.7,38.5,39.4,40.4,41.5):                                     # landscaped verge beyond the wall
-        for x in np.arange(-7,23,.95):mix(x+.25*g.normal(),y0+.15*g.normal(),g.random()<.6,1.7)
-    for y in np.arange(27.5,36.4,.62):ast(SL,f"searsia_lucida_{'cde'[int(g.random()*3)]}_LOD1",-.78+.05*g.normal(),y,-.3,g.random()*360,s=1.25+.3*g.random(),**ex)
-    for x in np.arange(-.75,4.2,.52):ast(SL,f"searsia_lucida_{'cde'[int(g.random()*3)]}_LOD1",x,36.72+.05*g.normal(),-.3,g.random()*360,s=1.15+.3*g.random(),**ex)
-    for x0 in (-1.6,-2.4,-3.3):
-        for y in np.arange(22,37,.9):mix(x0+.1*g.normal(),y+.2*g.normal(),g.random()<.6,1.5)
-    for y in np.arange(9,30.4,.52):mix(.45+.12*g.normal(),y,g.random()<.4)
-    for y in np.arange(1.0,27.0,.50):mix(20.3+.3*g.normal(),y,True);mix(21.3+.25*g.normal(),y+.2,True)
-    for x in np.arange(17.8,21.7,.45):mix(x,26.7+.2*g.normal(),True)
-    for y in np.arange(17.5,21.3,.42):mix(9.85+.15*g.normal(),y);mix(10.65+.2*g.normal(),y+.2,True)
-    for x in np.arange(11.8,18.2,.5):mix(x,1.35+.15*g.normal())
-    for x in np.arange(12.4,17.6,.42):mix(x,3.6+.3*g.normal())
-    for (x,y,s,r) in ((1.6,34.85,.26,20),(5.9,34.8,.22,100),(11.8,34.8,.24,200),(16.4,34.8,.26,50),(20.8,20.2,.4,10),(10.4,19.6,.25,140)):ast('namaqualand_boulder_02','namaqualand_boulder_02_LOD1',x,y,-.12,r,s=s,**ex)
-    olive(10.5,20.4,-.1,.85,40,E_)
+    for n,(cx,cy,w,d,t) in enumerate(DRIFT):
+        poly('bed_mulch','mulch',[(cx+a,cy+b) for a,b in blob(w+.12,d+.12,2.6,90,.05,n)],-.05,-.012,bev=0,col=E_);P=[]
+        for _ in range(4000):
+            a,b=g.random()*2-1,g.random()*2-1
+            if abs(a)**2.6+abs(b)**2.6>.92:continue
+            x,y=cx+a*w/2,cy+b*d/2
+            if any(x0-.22<x<x1+.22 and y0-.22<y<y1+.22 for x0,x1,y0,y1 in HOUSE+PAVED) or any((x-u)**2+(y-v)**2<.105 for u,v in P):continue
+            P.append((x,y));mix(x,y,g.random()<t*(1-.6*max(abs(a),abs(b))),1.55)
+    for (x,y,s,r) in ((15.6,36.4,.22,100),(20.9,21.6,.36,10),(10.5,17.9,.25,140),(12.6,3.2,.24,60)):ast('namaqualand_boulder_02','namaqualand_boulder_02_LOD1',x,y,-.10,r,s=s,**ex)
+    olive(10.5,20.4,-.05,.85,40,E_);olive(13.4,36.6,-.05,.95,130,E_)
     outdoor()
-    ast('island_tree_02',['island_tree_02_LOD1'],20.7,22.2,-.1,60,s=.95,**ex);ast('island_tree_02',['island_tree_02_LOD1'],20.7,11.0,-.1,200,s=.9,**ex)
+    ast('island_tree_02',['island_tree_02_LOD1'],20.7,21.9,-.05,60,s=.95,**ex);ast('island_tree_02',['island_tree_02_LOD1'],20.7,11.4,-.05,200,s=.9,**ex)
     # terrace: raw-stone planters and a low outdoor lounge
     for x,y,r,h,s,rz in ((3.0,31.35,.36,.62,.82,30),(14.75,29.75,.34,.60,.62,200)):planter(x,y,-.012,r,h,col=E_);prune(olive(x,y,h-.09,s,rz,E_),(lambda p:p[:,1]<30.62) if x<10 else (lambda p:p[:,0]<14.10))
     for x,y in ((3.75,31.30),(15.35,29.95)):
@@ -311,31 +309,49 @@ def outdoor():
         for u in list(o.users_collection):u.objects.unlink(o)
         link(o,E_)
 def lawn():
-    """dense turf: one 1 x 1 m patch of ~5 000 curved blades, instanced"""
-    r=np.random.default_rng(5);n=5200;X=r.random((n,2));a=r.random(n)*6.283;h=.028+.022*r.random(n);w=.0022+.001*r.random(n);b=(.012+.02*r.random(n));V=np.zeros((n,5,3));c,s=np.cos(a),np.sin(a);d=r.random(n)*6.283
-    for i,(t,ww) in enumerate(((0,1),(0,-1),(.6,.7),(.6,-.7),(1,0))):
-        V[:,i,0]=X[:,0]+ww*w*c+b*t*t*np.cos(d);V[:,i,1]=X[:,1]+ww*w*s+b*t*t*np.sin(d);V[:,i,2]=h*t
-    F=[];[F.extend([(5*i,5*i+1,5*i+3,5*i+2),(5*i+2,5*i+3,5*i+4)]) for i in range(n)];rv=np.repeat(r.random(n),7);uv=np.stack([rv,np.tile([0,0,.6,.6,.6,.6,1],n)],1)
-    o=mesh_obj('turf',E_,V.reshape(-1,3),F,'turf',bev=0,origin=(0.5,0.5,0),uv=uv);o.data.shade_smooth();f=True
-    for x0,x1,y0,y1 in ((1.30,17.35,33.12,34.42),(11.5,18.3,2.1,5.6)):
-        nx,ny=max(1,round((x1-x0)/1.3)),max(1,round((y1-y0)/1.3));k=max((x1-x0)/nx,(y1-y0)/ny)
-        for i in range(nx):
-            for j in range(ny):
-                q=o if f else o.copy();
-                if not f:link(q,E_)
-                f=False;q.matrix_basis=T(x0+(i+.5)*(x1-x0)/nx,y0+(j+.5)*(y1-y0)/ny,-.036,90*int(r.integers(4)));q.scale=(k,k,1.1)
+    """dense turf: curved blades in instanced patches, 1 m around the villa (cut exactly to paving, walls and beds), 4 m beyond"""
+    r=np.random.default_rng(5)
+    def blades(S,n,keep=None,ox=0,oy=0):
+        X=r.random((n,2))*S
+        if keep is not None:X=X[keep(X[:,0]+ox,X[:,1]+oy)];n=len(X)
+        a=r.random(n)*6.283;h=.026+.020*r.random(n);w=.0022+.001*r.random(n);b=(.012+.02*r.random(n));V=np.zeros((n,5,3),np.float32);c,s=np.cos(a),np.sin(a);d=r.random(n)*6.283
+        for i,(t,ww) in enumerate(((0,1),(0,-1),(.6,.7),(.6,-.7),(1,0))):V[:,i,0]=X[:,0]+ww*w*c+b*t*t*np.cos(d);V[:,i,1]=X[:,1]+ww*w*s+b*t*t*np.sin(d);V[:,i,2]=h*t
+        me=bpy.data.meshes.new('turf');k=np.arange(n)[:,None]*5;L_=np.concatenate([k+np.array([0,1,3,2]),k+np.array([2,3,4])],1).ravel().astype(np.int32);me.vertices.add(5*n);me.vertices.foreach_set('co',V.ravel());me.loops.add(7*n);me.loops.foreach_set('vertex_index',L_);me.polygons.add(2*n);me.polygons.foreach_set('loop_start',(np.arange(n)[:,None]*7+np.array([0,4])).ravel().astype(np.int32));me.update(calc_edges=True)
+        uv=np.stack([np.repeat(r.random(n),7),np.tile([0,0,.6,.6,.6,.6,1],n)],1).astype(np.float32);me.uv_layers.new(name='UVMap').data.foreach_set('uv',uv.ravel());me.shade_smooth();me.materials.append(mat('turf'));return me
+    def add(me,x,y,S,z=-.020,rot=True):
+        o=bpy.data.objects.new('turf',me);link(o,E_);q=int(r.integers(4)) if rot else 0;o.matrix_basis=T(x+S/2,y+S/2,z,90*q)@Mx.Translation((-S/2,-S/2,0));return o
+    B=[(cx,cy,(w+.06)/2,(d+.06)/2) for cx,cy,w,d,_ in DRIFT];Q=PAVED+HOUSE
+    def ok(x,y):
+        k=np.ones(len(x),bool)
+        for x0,x1,y0,y1 in Q:k&=~((x>x0-.012)&(x<x1+.012)&(y>y0-.012)&(y<y1+.012))
+        for cx,cy,a,b in B:k&=(np.abs((x-cx)/a)**2.6+np.abs((y-cy)/b)**2.6)>1
+        return k
+    N=5600;one=[blades(1,N) for _ in range(3)];four=[blades(4,N*16) for _ in range(2)];eight=[blades(8,N*64)];c=[0,0,0];gx,gy=np.meshgrid(np.linspace(0,1,21),np.linspace(0,1,21))
+    X0,X1,Y0,Y1=-8,32,-8,48
+    for x in range(X0,X1):
+        for y in range(Y0,Y1):
+            k=ok(gx.ravel()+x,gy.ravel()+y)
+            if k.all():add(one[int(r.integers(3))],x,y,1);c[0]+=1
+            elif k.any():
+                me=blades(1,N,ok,x,y)
+                if len(me.vertices):add(me,x,y,1,rot=False);c[1]+=1
+    for x in range(-64,88,4):
+        for y in range(-56,88,4):
+            if X0<=x<X1 and Y0<=y<Y1:continue
+            add(four[int(r.integers(2))],x,y,4);c[2]+=1
+    for x in range(-160,184,8):
+        for y in range(-152,188,8):
+            if -64<=x<88 and -56<=y<88 or math.hypot(x+4-12,y+4-17)>165:continue
+            add(eight[0],x,y,8);c[2]+=1
+    print('turf patches whole/cut/far',c)
 def context():
-    """plain neighbouring volumes and hedges beyond the wall: closes the horizon with land, never sea"""
-    c=E_;r=np.random.default_rng(9);box('ground_far',c,'sand',-400,400,-400,400,-.42,-.32,bev=0)
-    def villa(x0,y0,w,d,h,k):
-        box('nb',c,'render_white',x0,x0+w,y0,y0+d,-.3,h,bev=.03);box('nb2',c,('terracotta','panel_grey','render_white')[k],x0+w*.55,x0+w+.15,y0-.35,y0+d*.6,3.5,h+.25,bev=.03);boxes('nbw',c,'window_dark',[(x0+w*a,x0+w*b,y0-.02-(.35 if a>.5 else 0),y0-(.35 if a>.5 else 0)+.01,p,q) for a,b,p,q in((.08,.34,.1,2.9),(.62,.90,4.0,6.6),(.10,.42,4.1,6.5))],bev=0);boxes('nbf',c,'slat',[(x0+w*.10+i*.2,x0+w*.10+i*.2+.06,y0-.16,y0-.06,3.9,6.7) for i in range(int(w*.32/.2))],bev=0)
-    for i,(x,y) in enumerate(((-17,60),(-1.5,61),(14,60),(29,61),(-34,63),(45,62))):villa(x,y,12,11,7.4+.4*(i%2),i%3)
-    for i,(x,y) in enumerate(((-40,14),(-40,-4),(29,18),(29,2),(29,34),(-42,31))):villa(x,y,11,12,7.4,(i+1)%3)
-    for x in(-10,):villa(x+12,-28,13,11,7.4,0);villa(x+29,-28,12,11,7.6,1);villa(x-6,-28,12,11,7.4,2)
-    box('road',c,'asphalt',-60,80,-9,-3.2,-.32,-.25,bev=0)
-    for x in np.arange(-9,32,1.15):ast('searsia_burchellii','searsia_burchellii_small_LOD2',x+r.normal()*.2,43.6+r.normal()*.3,-.35,r.random()*360,s=.9+.4*r.random(),col=c)
-    for y in np.arange(-2,40,1.9):
-        for x in(-4.8,26.2):ast('searsia_burchellii','searsia_burchellii_small_LOD2',x+r.normal()*.2,y+r.normal()*.3,-.35,r.random()*360,s=.9+.3*r.random(),col=c)
+    """one flat lawn to the horizon, closed by a distant belt of trees: no neighbours, road or edges"""
+    c=E_;r=np.random.default_rng(9);box('ground_far',c,'lawn',-600,600,-600,600,-.5,-.020,bev=0)
+    n=560
+    for i in range(n):
+        a=6.283*i/n+r.normal()*.02;R=72+70*r.random()**1.4;x,y=12+R*math.cos(a),17+R*math.sin(a);k=r.random()
+        O=ast('searsia_burchellii','searsia_burchellii_small_LOD2',x,y,-.1,r.random()*360,s=2.4+1.8*r.random(),col=c) if k<.45 else ast('island_tree_02',['island_tree_02_LOD1'],x,y,-.1,r.random()*360,s=1.7+1.1*r.random(),col=c)
+        for o in O:o.name='park_'+o.name
 def lights():
     spot_row([(3.75,29.5),(3.75,27.9),(3.75,26.2),(5.5,25.8),(5.5,29.6),(8.6,25.8),(8.6,29.6)],GC,'kit');spot_row([(10.3,26.0),(12.9,26.0),(10.3,29.4),(12.9,29.4)],FC+.02,'liv');spot_row([(3.0,26.6),(6.9,26.6),(3.0,29.4),(6.2,29.4),(8.4,27.4),(8.4,29.2)],FC+.02,'mas')
 def qa():

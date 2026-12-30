@@ -114,7 +114,7 @@ def materials():
     for n,c,m,r in(('alu_dark',(.028,.031,.036),.55,(.30,.46)),('slat',(.042,.044,.048),.5,(.36,.52)),('panel_grey',(.105,.113,.124),.4,(.36,.5)),('bronze',(.14,.095,.06),.85,(.28,.42)),('window_dark',(.03,.04,.05),.3,(.04,.08))):pbr(n,None,tint=c,rough=r,metal=m,cloud=(2.,(.82,.82,.82),.6))
     pbr('brass','Metal009',.4,(1.28,.86,.42),0,1.6,(.20,.38),.25,metal=1.);pbr('brass_dark','Metal009',.4,(.42,.28,.16),0,1.6,(.25,.42),.25,metal=1.);pbr('brushed','Metal009',.5,(1.1,1.08,1.04),0,1.7,(.22,.36),.3,metal=1.);pbr('corten','clay_plaster',.8,(.8,.36,.2),.8,.8,(.7,.9))
     pbr('paving','Travertine009',1.6,(.66,.605,.54),.45,.92,(.48,.78),.9,island=.12,cloud=(.7,(.90,.88,.85),.7));pbr('paver_warm','brushed_concrete',1.2,(1.25,.98,.72),.5,2.2,(.65,.9),.8,island=.28);pbr('raw_stone','brushed_concrete',.8,(1.15,1.06,.94),.35,2.6,(.65,.92),1.,cloud=(6.,(.75,.72,.68),.9),bump=(70,.003))
-    pbr('asphalt','Gravel022',1.2,(.35,.35,.36),.3,.7,(.7,.95));pbr('roof_gravel','Gravel022',1.2,(.95,.90,.82),.4,1.6,(.7,.95),1.);pbr('soil','gravelly_sand',1.6,(1.1,1.02,.90),.55,1.5,(.8,.98),1.);pbr('backdrop',None,tint=(.62,.555,.47),rough=(.85,.95),bump=(7,.002),spec=.1);pbr('sand','Ground054',3.,(1.,.94,.84),.7,1.25,(.8,.98),1.);pbr('lawn','Grass004',1.,(.55,.6,.45),.8,.7,(.8,.98),.5)
+    pbr('asphalt','Gravel022',1.2,(.35,.35,.36),.3,.7,(.7,.95));pbr('roof_gravel','Gravel022',1.2,(.95,.90,.82),.4,1.6,(.7,.95),1.);pbr('soil','gravelly_sand',1.6,(1.1,1.02,.90),.55,1.5,(.8,.98),1.);pbr('backdrop',None,tint=(.62,.555,.47),rough=(.85,.95),bump=(7,.002),spec=.1);pbr('sand','Ground054',3.,(1.,.94,.84),.7,1.25,(.8,.98),1.);pbr('lawn','Grass004',1.6,(.60,.72,.42),.85,.74,(.8,.98),.5,wave=mottle)
     bs=dict(sheen=.25,spec=.2)
     pbr('boucle','curly_teddy_natural',.20,(.90,.875,.84),.55,1.02,(.8,1.),.9,ao=1.,bump=(260,.0022),**bs);pbr('boucle_dark','curly_teddy_natural',.42,(.20,.165,.135),.6,1.,(.8,1.),1.3,ao=1.,**bs);pbr('wool_throw','poly_wool_herringbone',.35,(2.5,2.08,1.62),0,1.,(.85,1.),1.2,bump=(300,.0015),**bs)
     for n,c,v in(('linen_oat',(.80,.71,.59),1.),('linen_sand',(.66,.54,.41),1.),('linen_cream',(.90,.84,.75),1.),('rust_linen',(.40,.155,.07),1.),('duvet_linen',(.93,.90,.85),1.),('cotton_white',(.95,.93,.90),1.),('outdoor_linen',(.84,.78,.69),1.),('cloth_ivory',(.85,.79,.69),1.),('cloth_sand',(.56,.45,.33),1.),('cloth_rust',(.36,.15,.08),1.)):
@@ -128,12 +128,21 @@ def materials():
     glow('led',(1.,.72,.42),14.);glow('halo_glow',(1.,.80,.56),4.5);glow('opal_glow',(1.,.76,.50),2.6);glow('spot_glow',(1.,.78,.54),12.)
     for n,k in(('shade_glow',.9),('paper_glow',.75)):
         q=pbr(n,'rough_linen',.38,(.93,.85,.72),0.,1.42,(.9,1.),.6,trans=(.5,0.));o=q.o.inputs[0].links[0].from_socket;tc=q.n('TexCoord').outputs['Generated'];z=q.n('SeparateXYZ',i={0:tc}).outputs[2];e=q.n('Emission',i={0:(1.,.70,.42,1),1:q.math('MULTIPLY',q.rng(z,0,1.,1.35,.55,True),k)});q.end(q.n('AddShader',i={0:o,1:e.outputs[0]}).outputs[0]);q.m.cycles.emission_sampling='NONE'
-    leaf('turf',(.075,.125,.030),(.17,.23,.065));leaf('palm_leaf',(.050,.085,.022),(.15,.185,.065));pbr('palm_bark','palm_bark',.9,(1.55,1.3,1.05),.7,2.2,(.8,1.),1.3)
+    leaf('turf',(.120,.188,.050),(.250,.325,.112));pbr('mulch','Ground054',.9,(.30,.22,.16),.8,.62,(.85,1.),1.,cloud=(3.,(.6,.6,.6),.8));leaf('palm_leaf',(.050,.085,.022),(.15,.185,.065));pbr('palm_bark','palm_bark',.9,(1.55,1.3,1.05),.7,2.2,(.8,1.),1.3)
     bpy.data.materials['backdrop'].use_fake_user=True
-    q=N('plan');u=q.n('UVMap').outputs[0];i=q.n('TexImage',image=img(os.path.join(WORK,'plan.png'),True),i={0:u});q.end(q.n('BsdfDiffuse',i={0:i.outputs[0]}).outputs[0])
+    q=N('plan');u=q.n('UVMap').outputs[0];i=q.n('TexImage',image=img(os.path.join(WORK,'plan.png'),False),i={0:u});a=q.rng(i.outputs[0],.03,.97,1.,0.);x=q.n('Math',operation='MULTIPLY',i={0:a,1:1.});x.name='fade';q.end(q.n('MixShader',i={0:x.outputs[0],1:q.n('BsdfTransparent').outputs[0],2:q.n('BsdfDiffuse',i={0:(.022,.024,.030,1)}).outputs[0]}).outputs[0])
+    q=N('plot_line');x=q.n('Math',operation='MULTIPLY',i={0:.40,1:1.});x.name='fade';q.end(q.n('MixShader',i={0:x.outputs[0],1:q.n('BsdfTransparent').outputs[0],2:q.n('BsdfDiffuse',i={0:(.88,.87,.84,1)}).outputs[0]}).outputs[0])
+def haze():
+    """distance haze on the far lawn, so the ground dissolves into the horizon instead of ending in a line"""
+    m=bpy.data.materials['lawn'];t=m.node_tree;o=next(n for n in t.nodes if n.type=='OUTPUT_MATERIAL');s=o.inputs[0].links[0].from_socket;d=t.nodes.new('ShaderNodeCameraData');k=t.nodes.new('ShaderNodeMapRange');k.interpolation_type='SMOOTHSTEP';t.links.new(d.outputs['View Distance'],k.inputs[0])
+    for i,v in((1,120.),(2,520.),(3,0.),(4,.97)):k.inputs[i].default_value=v
+    e=t.nodes.new('ShaderNodeEmission');e.name='haze';e.inputs[0].default_value=(.80,.70,.60,1);e.inputs[1].default_value=1.;x=t.nodes.new('ShaderNodeMixShader');t.links.new(k.outputs[0],x.inputs[0]);t.links.new(s,x.inputs[1]);t.links.new(e.outputs[0],x.inputs[2]);t.links.new(x.outputs[0],o.inputs[0]);m.cycles.emission_sampling='NONE'
 def vein(q,uv,c):
     """soft warm veining of the brochure's ivory marble, broken per tile"""
     u=c.node;return c
+def mottle(q,uv,c):
+    """slow tonal drift in world space, shared by blades and ground so the lawn reads as one surface"""
+    c=q.mix(c,(.80,.86,.66),q.rng(q.noise(uv,.16,4,.6),.40,.66,0,.85,True));return q.mix(c,(1.16,1.10,.92),q.rng(q.noise(uv,.9,4,.6),.46,.70,0,.55,True))
 def weave(q,uv,c):
     """hand-loomed bands: irregular tonal stripes plus ribs"""
     s=q.n('SeparateXYZ',i={0:uv});y=q.math('ADD',s.outputs[1],q.math('MULTIPLY',q.noise(uv,2.2,3),.05));a=q.n('TexNoise',noise_dimensions='1D',i={'W':q.math('MULTIPLY',y,1.),'Scale':7.,'Detail':3.}).outputs['Fac'];c=q.mix(c,(.70,.62,.52),q.rng(a,.50,.62,0,.75,True));b=q.math('SINE',q.math('MULTIPLY',y,420.));return q.mix(c,(.72,.70,.67),q.rng(b,-1,1,0,.55))
@@ -149,10 +158,10 @@ def stone(name,tint,light):
     else:c=q.mix((.13,.12,.11),tint,q.rng(g,.10,.50,.15,1.,True),'MIX');c=q.mix((.80,.76,.70),c,q.rng(h,.15,.60,0.15,1.,True),'MIX')
     q.t.links.new(c,P.inputs['Base Color']);q.t.links.new(q.rng(q.noise(uv,5.,5),.3,.7,.12 if light else .20,.30 if light else .40),P.inputs['Roughness']);q.end(P.outputs[0])
 def leaf(name,a,b):
-    q=N(name);u=q.n('SeparateXYZ',i={0:q.n('UVMap').outputs[0]});c=q.mix(a,b,u.outputs[0],'MIX');oi=q.n('ObjectInfo').outputs['Random'];c=q.mix(c,(.86,.92,.74),oi);k=q.mix((.45,.45,.4),(1,1,1),q.rng(u.outputs[1],0,.8,0,1),'MIX');c=q.mix(c,k) if name=='turf' else c;P=q.n('BsdfPrincipled',i={'Base Color':c,'Roughness':.48,'Specular IOR Level':.35});T=q.n('BsdfTranslucent',i={0:q.mix(c,(1.5,1.6,.8))});q.end(q.n('MixShader',i={0:.38,1:P.outputs[0],2:T.outputs[0]}).outputs[0])
+    q=N(name);u=q.n('SeparateXYZ',i={0:q.n('UVMap').outputs[0]});c=q.mix(a,b,u.outputs[0],'MIX');oi=q.n('ObjectInfo').outputs['Random'];c=q.mix(c,(.86,.92,.74),oi) if name!='turf' else mottle(q,q.n('NewGeometry').outputs['Position'],c);k=q.mix((.45,.45,.4),(1,1,1),q.rng(u.outputs[1],0,.8,0,1),'MIX');c=q.mix(c,k) if name=='turf' else c;P=q.n('BsdfPrincipled',i={'Base Color':c,'Roughness':.48,'Specular IOR Level':.35});T=q.n('BsdfTranslucent',i={0:q.mix(c,(1.5,1.6,.8))});q.end(q.n('MixShader',i={0:.38,1:P.outputs[0],2:T.outputs[0]}).outputs[0])
 def grade():
     """pull the scanned plants toward a silvery coastal palette, relight upholstery scans"""
-    G={'didelta_spinosa':(.5,.55,.62,(.90,.96,.85)),'tree_small_02_leaves':(.50,.55,1.25,(.90,.96,.80)),'island_tree_02_leaves':(.5,.62,1.2,(.92,.97,.80)),'searsia_lucida_leaves':(.5,.75,1.15,(.93,.98,.82)),'searsia_burchellii_leaves':(.5,.7,1.1,(.9,.95,.8)),'namaqualand_boulder_02':(.5,.45,1.5,(1,.97,.9)),'modern_arm_chair_01_legs':(.5,.85,1.25,(1,.96,.9))}
+    G={'didelta_spinosa':(.5,.42,.50,(.84,.96,.86)),'tree_small_02_leaves':(.50,.55,1.25,(.90,.96,.80)),'island_tree_02_leaves':(.5,.62,1.2,(.92,.97,.80)),'searsia_lucida_leaves':(.5,.75,1.15,(.93,.98,.82)),'searsia_burchellii_leaves':(.53,.75,1.0,(.80,.96,.78)),'namaqualand_boulder_02':(.5,.45,1.5,(1,.97,.9)),'modern_arm_chair_01_legs':(.5,.85,1.25,(1,.96,.9))}
     for m in bpy.data.materials:
         k=m.name.split('.00')[0]
         if k in G and m.node_tree:
@@ -250,5 +259,5 @@ def glare(st=.12):
         if k in g.inputs:g.inputs[k].default_value=v
     st_('Type','Fog Glow');st_('Quality','High');st_('Threshold',1.4);st_('Strength',st);st_('Size',.45);t.links.new(a.outputs['Image'],g.inputs['Image']);t.links.new(g.outputs['Image'],o.inputs[0]);s.render.use_compositing=True;print('glare',[(i.name,getattr(i,'default_value',None)) for i in g.inputs][1:7])
 if __name__=='__main__':
-    print('blender',bpy.app.version_string);load('villa.blend');materials();grade();sky();portals();bounce();cameras();settings();glare()
+    print('blender',bpy.app.version_string);load('villa.blend');materials();haze();grade();sky();portals();bounce();cameras();settings();glare()
     miss=[m.name for m in bpy.data.materials if m.users and (not m.node_tree or not any(n.type=='OUTPUT_MATERIAL' and n.inputs[0].links for n in m.node_tree.nodes))];print('unbuilt materials',miss);save('look.blend')
