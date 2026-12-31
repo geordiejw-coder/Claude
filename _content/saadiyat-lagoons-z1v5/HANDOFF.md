@@ -24,6 +24,9 @@ cd saadiyat-lagoons-walkthrough-project
 python3.13 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt                     # installs Blender itself as a Python module (242 MB)
 
+# Small zip only (no assets/textures folder): download the free textures and plants, then build the scenes
+python scripts/fetch_assets.py && bash scripts/build_all.sh
+
 python core/layout.py                               # check 1: prints the plot, pod and room sizes
 python scripts/film.py check                        # check 2: camera path report, a few seconds
 python scripts/render.py living renders/test --frame-start 470 --frame-end 471 --spp 128 --live-rooms     # check 3: one full-size frame
@@ -56,7 +59,7 @@ Run everything from the project folder. `bash scripts/build_all.sh` does steps 1
 
 | # | Command | What it does | Writes |
 |---|---|---|---|
-| – | `python scripts/fetch_assets.py` | Downloads the CC0 assets. Not needed: they are in the zip | `assets/` |
+| – | `python scripts/fetch_assets.py` | Downloads the CC0 assets. Needed once with the small zip; the full zip already has them | `assets/` |
 | – | `python scripts/soft.py seats` (also `pillows`, `duvet`, `throws`) | Cloth simulation of soft furnishings. Only to change their shape | `blend/soft_*.blend` |
 | 1 | `python scripts/build_shell.py` | Walls, openings, stairs, roofs, facade, pod, paving, plot line, opening plan image | `blend/shell.blend` |
 | 2 | `python scripts/furnish.py` | Interiors, garden, lawn, lamps. Stops if anything is named water or pool | `blend/villa.blend` |
@@ -164,6 +167,7 @@ Worth improving while you are there: larger "INDICATIVE VISUALISATION", 2K model
 ## 8. Known bugs and shortcuts
 
 - **Mac and Metal are untested**, as above.
+- **The small zip has no pre-lit scenes** (`lit_day.blend`, `lit_master.blend`). The full-quality render does not use them. For a draft-style render run `bash scripts/build_all.sh --bake`, which is slow without a GPU.
 - **The pre-lit scenes do not follow layout changes.** After editing `layout.py`, redo step 5 or use `--live-rooms`.
 - **Light cache is reused.** `bake.py solve` skips parts already in `cache/`. Empty that folder before a fresh calculation; `build_all.sh --bake` stops and tells you if it is not empty.
 - **Finished frames are skipped,** even after a scene change. Use a new `renders/` folder when settings change.
