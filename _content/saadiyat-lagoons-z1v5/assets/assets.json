@@ -1,0 +1,47 @@
+{
+ "models": [
+  "modern_arm_chair_01",
+  "pachira_aquatica_01",
+  "wooden_bowl_01",
+  "island_tree_02",
+  "tree_small_02",
+  "searsia_burchellii",
+  "searsia_lucida",
+  "didelta_spinosa",
+  "wild_rooibos_bush",
+  "grass_medium_01",
+  "namaqualand_boulder_02",
+  "food_lime_01",
+  "food_pomegranate_01"
+ ],
+ "textures": [
+  "oak_veneer_01",
+  "oak_veneer_05",
+  "curly_teddy_natural",
+  "rough_linen",
+  "poly_wool_herringbone",
+  "brown_leather",
+  "clay_plaster",
+  "painted_plaster_wall",
+  "laminate_floor_02",
+  "palm_bark",
+  "gravelly_sand",
+  "brushed_concrete"
+ ],
+ "acg": [
+  "Marble012",
+  "Marble021",
+  "Travertine009",
+  "Wood051",
+  "Plaster001",
+  "Plaster003",
+  "Metal009",
+  "Carpet014",
+  "Grass004",
+  "Gravel022",
+  "Ground054"
+ ],
+ "hdri": [
+  "qwantani_late_afternoon_puresky@4k"
+ ]
+}

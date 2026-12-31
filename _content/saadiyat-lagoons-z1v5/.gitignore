@@ -1,0 +1,13 @@
+__pycache__/
+.venv/
+.DS_Store
+# large or licensed files: they travel in the project zip, not in git
+/blend/
+/cache/
+/renders/
+/refs/
+/assets/SOURCES.json
+/assets/textures/
+/assets/models/
+/assets/hdris/
+/assets/generated/
