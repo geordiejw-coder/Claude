@@ -1,5 +1,9 @@
 # Saadiyat Lagoons Z1 V5 – indicative walkthrough
 
+**Current film: `out/saadiyat-lagoons-z1v5-walkthrough-v3-DRAFT.mp4`** (50 s, 1080×1920, 24 fps, silent), with `out/v3-DRAFT-contact-sheet.jpg`. Source and notes are in `v3/`.
+
+## Earlier version (v1)
+
 30 s, 1080×1920, 30 fps, silent. **Indicative artist's impression**, not a filmed or handed-over home. No pool or water is modelled.
 
 `out/saadiyat-lagoons-z1v5-indicative-v1.mp4` is the deliverable; `out/contact-sheet.jpg` shows one frame per beat.
