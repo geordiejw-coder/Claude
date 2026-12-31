@@ -1,9 +1,11 @@
 """Shared scene helpers (Blender 5.x). Every solid is a real object with metric UVs, a bevel and hardened normals."""
-import bpy, bmesh, json, math, os, numpy as np
-HERE=os.path.dirname(os.path.abspath(__file__));PARTS=json.load(open(os.path.join(HERE,'parts.json')))
-WORK=os.environ.get('SAADIYAT_WORK3',os.path.join(HERE,'work'));ASSETS=os.environ.get('SAADIYAT_ASSETS',os.path.join(HERE,'assets'));os.makedirs(WORK,exist_ok=True)
+import bpy, bmesh, json, math, os, sys, numpy as np
+sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from core import layout as LY                    # every room, wall, opening, plot, planting, furniture and camera coordinate
+from core.layout import GC,FF,FC,PARAPET as PAR
+from core.paths import ASSETS,BLEND,CACHE,GENERATED,REFS,ROOT,ensure
+ensure(BLEND,CACHE,GENERATED)
 COLS=('COL_PLAN_2D','COL_SHELL_GF','COL_SHELL_FF','COL_ROOF_CEILINGS','COL_FURNITURE','COL_EXTERIOR_POD')
-L=PARTS['levels'];GC,FF,FC,PAR=L['gf_ceiling'],L['ff'],L['ff_ceiling'],L['parapet']
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for c in COLS:bpy.context.scene.collection.children.link(bpy.data.collections.new(c))
@@ -69,5 +71,9 @@ def solid(name,col,adds,subs,mats,pick=None,**k):
     bmesh.ops.dissolve_limit(bm,angle_limit=.01,verts=bm.verts,edges=bm.edges,delimit={'MATERIAL'});bm.normal_update()
     me=bpy.data.meshes.new('t');bm.to_mesh(me);bm.free();V=[tuple(q.co) for q in me.vertices];F=[tuple(p.vertices) for p in me.polygons];mi=[p.material_index for p in me.polygons];bpy.data.meshes.remove(me)
     k.setdefault('origin',(float(X[0]+X[-1])/2,float(Y[0]+Y[-1])/2,float(Z[0])));return mesh_obj(name,col,V,F,mats,mi,**k)
-def save(n):bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK,n),compress=False)
-def load(n):bpy.ops.wm.open_mainfile(filepath=os.path.join(WORK,n))
+def save(n):
+    """writes blend/NAME compressed, every external path relative to the .blend, so the project folder can be moved anywhere"""
+    f=os.path.normpath(os.path.join(BLEND,n));bpy.context.preferences.filepaths.save_version=0;bpy.context.scene.render.filepath='//../renders/'
+    if not bpy.data.filepath:bpy.ops.wm.save_as_mainfile(filepath=f,compress=True)
+    bpy.ops.file.make_paths_relative();bpy.ops.wm.save_as_mainfile(filepath=f,compress=True,relative_remap=True)
+def load(n):bpy.ops.wm.open_mainfile(filepath=os.path.normpath(os.path.join(BLEND,n)))

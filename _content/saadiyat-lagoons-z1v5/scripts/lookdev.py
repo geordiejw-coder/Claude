@@ -1,9 +1,9 @@
 """Materials, golden-hour light, portals, cameras and render settings.
- python lookdev.py  (WORK/villa.blend -> WORK/look.blend)"""
+ python lookdev.py  (blend/villa.blend -> blend/look.blend)"""
 from common import *
 import mathutils, glob, sys
 TX=os.path.join(ASSETS,'textures')
-SUN=dict(elev=19.,az=61.)                       # sun low over the rear-left of the garden, raking into the rear rooms
+SUN=dict(elev=LY.SUN_ELEVATION,az=LY.SUN_AZIMUTH['day'])                       # sun low over the rear-left of the garden, raking into the rear rooms
 def img(p,srgb):
     n=os.path.basename(os.path.dirname(p))+'_'+os.path.basename(p);i=bpy.data.images.get(n)
     if i is None:i=bpy.data.images.load(p);i.name=n
@@ -130,7 +130,7 @@ def materials():
         q=pbr(n,'rough_linen',.38,(.93,.85,.72),0.,1.42,(.9,1.),.6,trans=(.5,0.));o=q.o.inputs[0].links[0].from_socket;tc=q.n('TexCoord').outputs['Generated'];z=q.n('SeparateXYZ',i={0:tc}).outputs[2];e=q.n('Emission',i={0:(1.,.70,.42,1),1:q.math('MULTIPLY',q.rng(z,0,1.,1.35,.55,True),k)});q.end(q.n('AddShader',i={0:o,1:e.outputs[0]}).outputs[0]);q.m.cycles.emission_sampling='NONE'
     leaf('turf',(.120,.188,.050),(.250,.325,.112));pbr('mulch','Ground054',.9,(.30,.22,.16),.8,.62,(.85,1.),1.,cloud=(3.,(.6,.6,.6),.8));leaf('palm_leaf',(.050,.085,.022),(.15,.185,.065));pbr('palm_bark','palm_bark',.9,(1.55,1.3,1.05),.7,2.2,(.8,1.),1.3)
     bpy.data.materials['backdrop'].use_fake_user=True
-    q=N('plan');u=q.n('UVMap').outputs[0];i=q.n('TexImage',image=img(os.path.join(WORK,'plan.png'),False),i={0:u});a=q.rng(i.outputs[0],.03,.97,1.,0.);x=q.n('Math',operation='MULTIPLY',i={0:a,1:1.});x.name='fade';q.end(q.n('MixShader',i={0:x.outputs[0],1:q.n('BsdfTransparent').outputs[0],2:q.n('BsdfDiffuse',i={0:(.022,.024,.030,1)}).outputs[0]}).outputs[0])
+    q=N('plan');u=q.n('UVMap').outputs[0];i=q.n('TexImage',image=img(os.path.join(GENERATED,'plan.png'),False),i={0:u});a=q.rng(i.outputs[0],.03,.97,1.,0.);x=q.n('Math',operation='MULTIPLY',i={0:a,1:1.});x.name='fade';q.end(q.n('MixShader',i={0:x.outputs[0],1:q.n('BsdfTransparent').outputs[0],2:q.n('BsdfDiffuse',i={0:(.022,.024,.030,1)}).outputs[0]}).outputs[0])
     q=N('plot_line');x=q.n('Math',operation='MULTIPLY',i={0:.40,1:1.});x.name='fade';q.end(q.n('MixShader',i={0:x.outputs[0],1:q.n('BsdfTransparent').outputs[0],2:q.n('BsdfDiffuse',i={0:(.88,.87,.84,1)}).outputs[0]}).outputs[0])
 def haze():
     """distance haze on the far lawn, so the ground dissolves into the horizon instead of ending in a line"""
@@ -152,7 +152,7 @@ def stone(name,tint,light):
     """Calacatta / honed grey: scanned marble movement + long drawn veins"""
     q=N(name);uv=q.n('UVMap',uv_map='UVMap').outputs[0];w=q.n('TexNoise',i={'Vector':uv,'Scale':.9,'Detail':4}).outputs['Color'];uv2=q.vmath('ADD',uv,q.vmath('MULTIPLY',w,(.18,.18,0)))
     a=q.n('TexImage',image=img(tex('Marble012','color'),True),i={0:q.n('Mapping',i={0:uv2,'Scale':(.55,.55,1),'Rotation':(0,0,.6)}).outputs[0]}).outputs[0];g=q.n('RGBToBW',i={0:a}).outputs[0]
-    b=q.n('TexImage',image=bpy.data.images.load(os.path.join(HERE,'calacatta_veins.jpg'),check_existing=True),i={0:q.n('Mapping',i={0:uv2,'Scale':(.40,.40,1),'Rotation':(0,0,.35)}).outputs[0]}).outputs[0];h=q.n('RGBToBW',i={0:b}).outputs[0]
+    b=q.n('TexImage',image=bpy.data.images.load(os.path.join(ASSETS,'calacatta_veins.jpg'),check_existing=True),i={0:q.n('Mapping',i={0:uv2,'Scale':(.40,.40,1),'Rotation':(0,0,.35)}).outputs[0]}).outputs[0];h=q.n('RGBToBW',i={0:b}).outputs[0]
     P=q.n('BsdfPrincipled')
     if light:c=q.mix((.60,.575,.54),tint,q.rng(g,.16,.46,.45,1.,True),'MIX');c=q.mix((.23,.215,.20),c,q.rng(h,.22,.74,0,1.,True),'MIX')
     else:c=q.mix((.13,.12,.11),tint,q.rng(g,.10,.50,.15,1.,True),'MIX');c=q.mix((.80,.76,.70),c,q.rng(h,.15,.60,0.15,1.,True),'MIX')
@@ -172,7 +172,7 @@ def sky():
     """Poly Haven HDRI with its sun disk clipped (the SUN lamp carries it, so shadows are crisp and noise-free), rotated to match"""
     src=os.path.join(ASSETS,'hdris','qwantani_late_afternoon_puresky.hdr');im=bpy.data.images.load(src);w,h=im.size;a=np.empty(w*h*4,np.float32);im.pixels.foreach_get(a);a=a.reshape(h,w,4);L=a[...,:3].mean(-1)
     j,i=np.unravel_index(L.argmax(),L.shape);el=(j+.5)/h*180-90;u=(i+.5)/w;print('HDRI sun elevation %.1f u %.3f peak %.0f median sky %.3f'%(el,u,L.max(),np.median(L[h//2:])))
-    cap=np.percentile(L[h//2:],99.2);k=np.minimum(1,cap/np.maximum(L,1e-6));a[...,:3]*=k[...,None];o=bpy.data.images.new('sky_clipped',w,h,float_buffer=True);o.colorspace_settings.name=im.colorspace_settings.name;o.pixels.foreach_set(a.ravel());p=os.path.join(WORK,'sky_clipped.hdr');o.filepath_raw=p;o.file_format='HDR';o.save();o=bpy.data.images.load(p)
+    cap=np.percentile(L[h//2:],99.2);k=np.minimum(1,cap/np.maximum(L,1e-6));a[...,:3]*=k[...,None];o=bpy.data.images.new('sky_clipped',w,h,float_buffer=True);o.colorspace_settings.name=im.colorspace_settings.name;o.pixels.foreach_set(a.ravel());p=os.path.join(GENERATED,'sky_clipped.hdr');o.filepath_raw=p;o.file_format='HDR';o.save();o=bpy.data.images.load(p)
     # Blender equirect: u=0.5 looks along -Y..; direction = (sin(2pi(u-.5))*-1 ...) solved numerically below
     ang=2*math.pi*(u-.5);hd=mathutils.Vector((-math.cos(ang),math.sin(ang)*1.,0)) ;hd=mathutils.Vector((math.cos(math.pi*(1-2*u)),math.sin(math.pi*(1-2*u)),0));want=math.radians(180-SUN['az']);have=math.atan2(hd.y,hd.x)
     sc=bpy.context.scene;W_=bpy.data.worlds.new('golden');sc.world=W_;W_.use_nodes=True;t=W_.node_tree;t.nodes.clear();E=t.nodes.new('ShaderNodeTexEnvironment');E.image=o;M=t.nodes.new('ShaderNodeMapping');M.inputs['Rotation'].default_value=(0,0,have-want);C_=t.nodes.new('ShaderNodeTexCoord');t.links.new(C_.outputs['Generated'],M.inputs[0]);t.links.new(M.outputs[0],E.inputs[0]);B=t.nodes.new('ShaderNodeBackground');B.inputs[1].default_value=.75
@@ -181,27 +181,23 @@ def sky():
     l=bpy.data.lights.new('sun','SUN');l.energy=6.2;l.angle=math.radians(.7);l.use_temperature=True;l.temperature=4300;q=bpy.data.objects.new('sun',l);e,z=math.radians(SUN['elev']),math.radians(SUN['az']);d=mathutils.Vector((math.cos(z)*math.cos(e),-math.sin(z)*math.cos(e),-math.sin(e)));q.rotation_euler=d.to_track_quat('-Z','Y').to_euler();sc.collection.objects.link(q)
 def portals():
     n=0
-    for lst in(PARTS['gf_openings'],PARTS['ff_openings']):
+    for lst in(LY.GF_OPENINGS,LY.FF_OPENINGS):
         for ax,a,b,c0,c1,s,h,k in lst:
             if k in('door','opening','lift','extdoor'):continue
             x,y=((a+b)/2,(c0+c1)/2) if ax=='x' else ((c0+c1)/2,(a+b)/2);l=bpy.data.lights.new('portal','AREA');l.shape='RECTANGLE';l.size=b-a;l.size_y=h-s;l.cycles.is_portal=True;o=bpy.data.objects.new('portal_%02d'%n,l);n+=1
-            outer=1 if (ax=='x' and y>13 or ax=='y' and x>13) else -1
-            if ax=='x' and abs(y-25.05)<.3:outer=-1
-            if ax=='x' and abs(y-17.1)<.3:outer=1
-            if ax=='y' and abs(x-9.27)<.3:outer=1
+            outer=LY.opening_outer(ax,x,y)
             inward=mathutils.Vector((0,-outer,0) if ax=='x' else (-outer,0,0));o.location=(x,y,(s+h)/2);o.rotation_euler=inward.to_track_quat('-Z','Z' if 0 else 'Y').to_euler()
             R=inward.to_track_quat('-Z','Y').to_matrix();ux=R.col[0]
             if abs(ux.z)>.5:l.size,l.size_y=l.size_y,l.size
             bpy.data.collections['COL_FURNITURE'].objects.link(o)
     print('portals',n)
-CAMS={'qa_01_dollhouse':((24.5,62.,52.),(10.05,17.5,.0),48,0,60),'qa_02_exterior_hero':((-1.1,41.2,8.5),(8.75,31.,2.8),24,0,15),
- 'qa_03_family_living':((7.95,25.50,1.5),(12.05,28.75,1.55),24,0,4.8),'qa_04_kitchen_dining':((9.32,29.80,1.58),(3.9,26.95,1.12),24,0,4.8),'qa_05_master_suite':((2.40,26.95,FF+1.80),(6.7,28.12,FF+.82),24,0,3.6)}
+CAMS=LY.CAM_STILLS
 EXPO={'qa_01_dollhouse':-.1,'qa_02_exterior_hero':.55,'qa_03_family_living':.75,'qa_04_kitchen_dining':1.05,'qa_05_master_suite':1.15}
 WB={'qa_01_dollhouse':5700,'qa_02_exterior_hero':5900,'qa_03_family_living':4000,'qa_04_kitchen_dining':3650,'qa_05_master_suite':4450}
 TINT={'qa_03_family_living':-4,'qa_04_kitchen_dining':-1,'qa_05_master_suite':4}      # neutralises the peach cast of the 2700 K lamps
 def cameras():
     for n,(p,t,f,r,fd) in CAMS.items():
-        c=bpy.data.cameras.new(n);c.sensor_fit='VERTICAL';c.sensor_height=36;c.sensor_width=20.25;c.lens=f;c.clip_start=.05;c.clip_end=900;c.dof.use_dof=True;c.dof.aperture_fstop=4.5;c.dof.focus_distance=fd if 'doll' not in n else 45
+        c=bpy.data.cameras.new(n);c.sensor_fit='VERTICAL';c.sensor_width,c.sensor_height=LY.SENSOR;c.lens=f;c.clip_start=.05;c.clip_end=900;c.dof.use_dof=True;c.dof.aperture_fstop=4.5;c.dof.focus_distance=fd if 'doll' not in n else 45
         o=bpy.data.objects.new(n,c);o.location=p;o.rotation_euler=(mathutils.Vector(t)-mathutils.Vector(p)).to_track_quat('-Z','Y').to_euler();bpy.context.scene.collection.objects.link(o)
 def gpu():
     """Mac: Metal. Otherwise best available, falling back to CPU."""
@@ -216,19 +212,19 @@ def gpu():
                 s.cycles.device='GPU';return k
     s.cycles.device='CPU';return 'CPU'
 def settings(spp=128,thr=.02):
-    s=bpy.context.scene;r=s.render;c=s.cycles;r.engine='CYCLES';print('device',gpu());r.resolution_x,r.resolution_y=1080,1920;r.fps=30;c.samples=spp;c.use_adaptive_sampling=True;c.adaptive_threshold=thr;c.adaptive_min_samples=24
+    s=bpy.context.scene;r=s.render;c=s.cycles;r.engine='CYCLES';print('device',gpu());r.resolution_x,r.resolution_y=1080,1920;r.fps=LY.FPS;c.samples=spp;c.use_adaptive_sampling=True;c.adaptive_threshold=thr;c.adaptive_min_samples=24
     c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.denoising_input_passes='RGB_ALBEDO_NORMAL';c.denoising_prefilter='ACCURATE';c.max_bounces=9;c.diffuse_bounces=5;c.glossy_bounces=4;c.transmission_bounces=6;c.transparent_max_bounces=20;c.sample_clamp_indirect=5.;c.sample_clamp_direct=0;c.caustics_reflective=False;c.caustics_refractive=False;c.blur_glossy=.6;c.use_light_tree=True
     s.view_settings.view_transform='AgX';s.view_settings.look='AgX - Medium High Contrast';s.view_settings.use_white_balance=True;r.image_settings.file_format='PNG';r.image_settings.compression=30;r.use_persistent_data=True;r.compositor_device='GPU' if c.device=='GPU' else 'CPU';c.denoising_use_gpu=c.device=='GPU'
-AZ={'qa_01_dollhouse':40,'qa_02_exterior_hero':30,'qa_05_master_suite':74}          # afternoon sun direction per shot (elevation stays 19 deg)
+AZ=LY.SUN_AZIMUTH_STILLS          # afternoon sun direction per shot (elevation stays 19 deg)
 def sun(az):
     e,z=math.radians(SUN['elev']),math.radians(az);bpy.data.objects['sun'].rotation_euler=mathutils.Vector((math.cos(z)*math.cos(e),-math.sin(z)*math.cos(e),-math.sin(e))).to_track_quat('-Z','Y').to_euler();M=bpy.context.scene.world.node_tree.nodes['sky_rot'];M.inputs['Rotation'].default_value[2]=M['have']-math.radians(180-az)
-VERGE=((3.7,37.9),(8.6,37.9),(7.0,40.2),(13.9,37.7),(13.6,41.5))      # street-side palms standing between the exterior camera and the villa
+VERGE=LY.STILL_PALMS_HIDDEN
 def bounce():
     """photographer's reflector: large soft source just inside the balcony, invisible to camera and reflections"""
-    l=bpy.data.lights.new('bounce_master','AREA');l.shape='RECTANGLE';l.size=3.2;l.size_y=1.6;l.energy=28;l.use_temperature=True;l.temperature=4700;o=bpy.data.objects.new('bounce_master',l);p=mathutils.Vector((4.2,29.6,FF+2.75));o.location=p;o.rotation_euler=(mathutils.Vector((4.7,27.0,FF+.6))-p).to_track_quat('-Z','Y').to_euler();o.visible_camera=o.visible_glossy=o.visible_transmission=False;bpy.context.scene.collection.objects.link(o)
-def clip_plants(x0=.02,x1=21.98,y0=.02,y1=35.98,inside=False):
+    l=bpy.data.lights.new('bounce_master','AREA');l.shape='RECTANGLE';l.size=3.2;l.size_y=1.6;l.energy=28;l.use_temperature=True;l.temperature=4700;o=bpy.data.objects.new('bounce_master',l);p,q=map(mathutils.Vector,LY.MASTER_REFLECTOR);o.location=p;o.rotation_euler=(q-p).to_track_quat('-Z','Y').to_euler();o.visible_camera=o.visible_glossy=o.visible_transmission=False;bpy.context.scene.collection.objects.link(o)
+def clip_plants(inside=False):
     """dollhouse only: planting is trimmed at the boundary wall so nothing floats outside the plot"""
-    c=0
+    c=0;x0,x1,y0,y1=LY.PLOT;x0+=.02;x1-=.02;y0+=.02;y1-=.02
     for o in list(bpy.data.collections['COL_EXTERIOR_POD'].objects):
         if o.type!='MESH' or o.hide_render or not o.name.startswith(('searsia','didelta','wild','grass','shrub','island')):continue
         if inside and not(x0<o.matrix_basis.translation.x<x1 and y0<o.matrix_basis.translation.y<y1):continue
@@ -243,12 +239,12 @@ def dress(n,k=.55):
         if o.name.startswith('palm'):o.hide_render=n=='qa_02_exterior_hero' and any(math.hypot(o.matrix_basis.translation.x-x,o.matrix_basis.translation.y-y)<.6 for x,y in VERGE)
     bpy.data.objects['bounce_master'].hide_render=n!='qa_05_master_suite'
     if not doll:return
-    bpy.data.objects['ground_far'].material_slots[0].material=bpy.data.materials['backdrop']
+    bpy.data.objects['ground_far'].material_slots[0].material=bpy.data.materials['backdrop'];X1,Y1=LY.PLOT[1],LY.PLOT[3]
     for o in bpy.data.objects:
-        if len(o.users_collection) and o.users_collection[0].name=='COL_EXTERIOR_POD' and not(-.3<o.matrix_basis.translation.x<22.3 and -.3<o.matrix_basis.translation.y<36.3):o.hide_render=True
+        if len(o.users_collection) and o.users_collection[0].name=='COL_EXTERIOR_POD' and not(-.3<o.matrix_basis.translation.x<X1+.3 and -.3<o.matrix_basis.translation.y<Y1+.3):o.hide_render=True
         if o.name.split('.')[0] in('nb','nb2','nbw','nbf','road') or o.name.startswith('searsia_burchellii'):o.hide_render=True
-        if o.name.startswith('palm') and not(0<o.location.x<22 and 0<o.location.y<36):o.hide_render=True
-    clip_plants();F=[o for o in bpy.data.collections['COL_SHELL_FF'].objects if o.type=='MESH'];Z=3.6
+        if o.name.startswith('palm') and not(0<o.location.x<X1 and 0<o.location.y<Y1):o.hide_render=True
+    clip_plants();F=[o for o in bpy.data.collections['COL_SHELL_FF'].objects if o.type=='MESH'];Z=FF
     for o in F:
         z=[(o.matrix_basis@mathutils.Vector(c)).z for c in o.bound_box]
         if max(z)>Z+.3:o.matrix_basis=mathutils.Matrix.Translation((0,0,Z))@mathutils.Matrix.Diagonal((1,1,k,1))@mathutils.Matrix.Translation((0,0,-Z))@o.matrix_basis

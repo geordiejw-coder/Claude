@@ -1,13 +1,12 @@
 """Pre-calculated lighting for the interior takes.  The rooms are static, so sky + lamps + every bounce of sun light are
 path-traced ONCE per surface point (irradiance/pi, plus its directional gradient so weave, grain and relief still read);
 direct sun, slat shadows, reflections, glass, depth of field and motion blur stay live in every frame.
- python bake.py mesh  day|master      densify the visible surfaces, write probes      (WORK/film.blend -> WORK/dense_X.blend)
- python bake.py solve day|master SPP  path-trace the probes                           (-> WORK/gi_X_*.npy, resumable per pass)
- python bake.py apply day|master      clean, store on the meshes, rewire materials    (-> WORK/lit_X.blend)"""
+ python bake.py mesh  day|master      densify the visible surfaces, write probes      (blend/film.blend -> cache/dense_X.blend)
+ python bake.py solve day|master SPP  path-trace the probes                           (-> cache/gi_X_*.npy, resumable per pass)
+ python bake.py apply day|master      clean, store on the meshes, rewire materials    (-> blend/lit_X.blend)"""
 from film import *
 import time,bmesh
-SH=sys.argv[2] if len(sys.argv)>2 else 'day';AZM=dict(day=61.,master=74.)[SH]
-ROOM=dict(day=(2.2,14.3,24.4,31.2,-.1,FC+.1),master=(2.0,9.6,25.5,31.0,FF-.05,FC+.1))[SH]
+SH=sys.argv[2] if len(sys.argv)>2 else 'day';AZM=LY.SUN_AZIMUTH[SH];ROOM=LY.BAKE_REGION[SH];WORK=CACHE
 LEAFY=('park_','searsia','didelta','wild','grass','tree_small_02_LOD1','island_tree','turf','palm','pachira','food','shrub')
 CLOTH=('drape','sheer','shade_glow','paper_glow')          # thin, lit from both sides
 def leafy(o):return o.name.startswith(LEAFY) and 'trunk' not in o.name
@@ -26,7 +25,7 @@ def seen():
         o=mathutils.Vector(p[:3]);R=mathutils.Euler((math.pi/2+p[4],0,p[3]-math.pi/2)).to_matrix()
         for i in range(34):
             for j in range(60):
-                d=R@mathutils.Vector(((i-16.5)/33*20.25/p[5],(j-29.5)/59*36/p[5],-1)).normalized();q=o.copy()
+                d=R@mathutils.Vector(((i-16.5)/33*LY.SENSOR[0]/p[5],(j-29.5)/59*LY.SENSOR[1]/p[5],-1)).normalized();q=o.copy()
                 for _ in range(9):
                     h,l,n,_i,b,_m=s.ray_cast(dg,q,d)
                     if not h:break
@@ -45,7 +44,7 @@ def densify(o,h,room=None):
         cuts=[a+(b-a)*i/(n+1) for i in range(1,n+1)]
         if room:                                                 # shell: fine grid only where the take can see it
             u,w=(room[2*ax]-M.translation[ax]),(room[2*ax+1]-M.translation[ax]);cuts=[c for i,c in enumerate(cuts) if u-h<c<w+h or i%12==0]
-        if L>60:u,w=((-12,34),(-10,62),(-1,9))[ax];cuts=[c for c in cuts if u<c+M.translation[ax]<w]
+        if L>60:u,w=LY.BAKE_GROUND_CUTS[ax];cuts=[c for c in cuts if u<c+M.translation[ax]<w]
         for c in cuts:
             co=[0,0,0];co[ax]=c
             bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],dist=1e-5,plane_co=co,plane_no=nn)
@@ -53,16 +52,16 @@ def densify(o,h,room=None):
 def world(o):
     me=o.data;n=len(me.vertices);v=np.empty(n*3,np.float32);me.vertices.foreach_get('co',v);k=np.empty(n*3,np.float32);me.vertex_normals.foreach_get('vector',k);M=np.array(o.matrix_world);R=np.linalg.inv(M[:3,:3]).T;k=k.reshape(-1,3)@R.T;return v.reshape(-1,3)@M[:3,:3].T+M[:3,3],k/np.maximum(np.linalg.norm(k,axis=1,keepdims=True),1e-9)
 def mesh():
-    t=time.time();static();S=set(json.load(open(f'{WORK}/seen_{SH}.json'))) if os.path.exists(f'{WORK}/seen_{SH}.json') else seen();P,N,J,K=[],[],{},{};n=0;x0,x1,y0,y1,z0,z1=ROOM;r=np.random.default_rng(1);drop=0
+    t=time.time();static();S=set(json.load(open(f'{WORK}/seen_{SH}.json'))) if os.path.exists(f'{WORK}/seen_{SH}.json') else seen();P,N,J,K=[],[],{},{};n=0;G=LY.BAKE_LAWN_VIEW;(gx,gy),gc,U_=G['centre'],G['court'],LY.BAKE_LEAFY_UNSEEN;x0,x1,y0,y1,z0,z1=ROOM;r=np.random.default_rng(1);drop=0
     for o in list(bpy.data.objects):
         if o.type!='MESH' or o.hide_render:continue
         b=[o.matrix_world@mathutils.Vector(q) for q in o.bound_box];lo=[min(q[i] for q in b) for i in range(3)];hi=[max(q[i] for q in b) for i in range(3)]
         inr=lo[0]<x1 and hi[0]>x0 and lo[1]<y1 and hi[1]>y0 and lo[2]<z1 and hi[2]>z0;name=o.data.materials[0].name if o.data.materials and o.data.materials[0] else ''
         if name.startswith(('glass','clear_glass')):continue
-        if inr and SH=='day' and lo[2]>FF-.2 and hi[0]<9.45:inr=False      # first-floor bedroom sits over the kitchen
+        if inr and SH=='day' and lo[2]>FF-.2 and hi[0]<LY.BAKE_KITCHEN_X:inr=False      # first-floor bedroom sits over the kitchen
         far=not inr and len(o.data.vertices)>4000 and o.users_collection[0].name in('COL_FURNITURE','COL_EXTERIOR_POD') and not o.name.startswith(('bed_soil','terrace','court'))
-        cx,cy=(lo[0]+hi[0])/2,(lo[1]+hi[1])/2;view=SH=='day' and (o.name.startswith('turf') and (cy>30.4 and math.hypot(cx-10,cy-30)<42 or 17<cy<25 and 7<cx<12) or o.name.startswith('park_') and cy>34)
-        if o.name not in S and not view and not(inr and not leafy(o)):o['unseen']=1 if ROLE.get(o.name,('',))[0] in('park','turf','line','bed') or (leafy(o) and SH=='day' and (o.matrix_world.translation.y<20 or o.matrix_world.translation.x>19)) or (leafy(o) and SH=='master') else 2;drop+=1;continue
+        cx,cy=(lo[0]+hi[0])/2,(lo[1]+hi[1])/2;view=SH=='day' and (o.name.startswith('turf') and (cy>G['rear_y'] and math.hypot(cx-gx,cy-gy)<G['r'] or gc[2]<cy<gc[3] and gc[0]<cx<gc[1]) or o.name.startswith('park_') and cy>G['park_y'])
+        if o.name not in S and not view and not(inr and not leafy(o)):o['unseen']=1 if ROLE.get(o.name,('',))[0] in('park','turf','line','bed') or (leafy(o) and SH=='day' and (o.matrix_world.translation.y<U_['y'] or o.matrix_world.translation.x>U_['x'])) or (leafy(o) and SH=='master') else 2;drop+=1;continue
         if leafy(o) or far:
             V,Q=world(o);kk=96 if not o.name.startswith(('park_','turf')) else 24;i=r.integers(0,len(V),kk);P+=[V[i],V[i]];N+=[Q[i],-Q[i] if leafy(o) else Q[i]];K[o.name]=(n,n+2*kk);n+=2*kk;continue
         t0=time.time();size=max(hi[i]-lo[i] for i in range(3));big=o.name.startswith(('walls_','slab_FF','floor_GF','roof_slab','void_band','parquet'))
@@ -78,7 +77,7 @@ def mesh():
         if c:P.append(V);N.append(-Q);n+=m
         J[o.name]=(a,m,int(c))
         if time.time()-t0>8 or m>30000:print('  ',o.name,m,'%.0fs'%(time.time()-t),flush=True)
-    P=np.concatenate(P).astype(np.float32);N=np.concatenate(N).astype(np.float32);np.savez(f'{WORK}/probes_{SH}.npz',P=P,N=N);json.dump(dict(dense=J,leafy=K),open(f'{WORK}/probes_{SH}.json','w'));print('probes',len(P),'dense',len(J),'plants',len(K),'unseen',drop,'%.0fs'%(time.time()-t));save(f'dense_{SH}.blend')
+    P=np.concatenate(P).astype(np.float32);N=np.concatenate(N).astype(np.float32);np.savez(f'{WORK}/probes_{SH}.npz',P=P,N=N);json.dump(dict(dense=J,leafy=K),open(f'{WORK}/probes_{SH}.json','w'));print('probes',len(P),'dense',len(J),'plants',len(K),'unseen',drop,'%.0fs'%(time.time()-t));save(f'../cache/dense_{SH}.blend')
 def probe_mesh(P,N,tilt=None):
     n=len(P);u=np.cross(N,np.where(np.abs(N[:,2:])<.9,[[0,0,1.]],[[1.,0,0]]));u/=np.maximum(np.linalg.norm(u,axis=1,keepdims=True),1e-9);v=np.cross(N,u);r=.0015;P=P+N*.003;A=[(1,0),(-.5,.866),(-.5,-.866)]
     V=np.stack([P+(u*a+v*b)*r for a,b in A],1).reshape(-1,3).astype(np.float32);me=bpy.data.meshes.new('probe');me.vertices.add(3*n);me.vertices.foreach_set('co',V.ravel());me.loops.add(3*n);me.loops.foreach_set('vertex_index',np.arange(3*n,dtype=np.int32));me.polygons.add(n);me.polygons.foreach_set('loop_start',np.arange(n,dtype=np.int32)*3);me.update(calc_edges=True)
@@ -89,7 +88,7 @@ def probe_mesh(P,N,tilt=None):
     return ob,u,v
 TILT=math.radians(48);CHUNK=400000
 def solve(spp):
-    d=np.load(f'{WORK}/probes_{SH}.npz');P,N=d['P'],d['N'];n=len(P);load(f'dense_{SH}.blend');s=bpy.context.scene;settings(spp,0.);c=s.cycles;c.use_adaptive_sampling=False;c.use_denoising=False;c.max_bounces=9;c.diffuse_bounces=6;c.glossy_bounces=2;c.transmission_bounces=4;c.transparent_max_bounces=20;c.sample_clamp_indirect=6.;c.blur_glossy=1.;s.render.use_persistent_data=True;s.render.bake.margin=0
+    d=np.load(f'{WORK}/probes_{SH}.npz');P,N=d['P'],d['N'];n=len(P);load(f'../cache/dense_{SH}.blend');s=bpy.context.scene;settings(spp,0.);c=s.cycles;c.use_adaptive_sampling=False;c.use_denoising=False;c.max_bounces=9;c.diffuse_bounces=6;c.glossy_bounces=2;c.transmission_bounces=4;c.transparent_max_bounces=20;c.sample_clamp_indirect=6.;c.blur_glossy=1.;s.render.use_persistent_data=True;s.render.bake.margin=0
     for name,filt,su,sp,ti in(('ind',{'INDIRECT'},True,spp,None),('dir',{'DIRECT'},False,max(4,spp//2),None),('tind',{'INDIRECT'},True,max(4,spp//4),TILT),('tdir',{'DIRECT'},False,max(4,spp//4),TILT)):
         for k,a in enumerate(range(0,n,CHUNK)):
             q=f'{WORK}/gi_{SH}_{name}_{k:02d}.npy'
@@ -167,7 +166,7 @@ PLANTM=set()
 def apply():
     t=time.time();d=np.load(f'{WORK}/probes_{SH}.npz');P,N=d['P'],d['N'];n=len(P);J=json.load(open(f'{WORK}/probes_{SH}.json'));g=cat('ind',n)+cat('dir',n);T3=cat('tind',n)+cat('tdir',n)
     u=np.cross(N,np.where(np.abs(N[:,2:])<.9,[[0,0,1.]],[[1.,0,0]]));u/=np.maximum(np.linalg.norm(u,axis=1,keepdims=True),1e-9);v=np.cross(N,u);A=[(1,0),(-.5,.866),(-.5,-.866)];G=sum((T3[:,i:i+1])*(u*a+v*b) for i,(a,b) in enumerate(A))*(2/3/math.sin(TILT))/np.maximum(T3.mean(1,keepdims=True),1e-3);G/=np.maximum(1,np.linalg.norm(G,axis=1,keepdims=True)/1.6)
-    load(f'dense_{SH}.blend')
+    load(f'../cache/dense_{SH}.blend')
     for o in list(bpy.data.objects):
         if o.get('unseen')==1:bpy.data.objects.remove(o)      # unseen parts that still cast sun shadows (2) stay
     for k,(a,b) in J['leafy'].items():

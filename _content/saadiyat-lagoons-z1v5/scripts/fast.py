@@ -15,7 +15,7 @@ def noise_image(det,ro,px=1024):
     if im:return im
     s=np.zeros((px,px),np.float32);a=1.;m=0.;k=0
     while k<=min(det,5):s+=a*_perlin(px,CELLS*2**k,100+k,.37+.11*k);m+=a;a*=ro;k+=1
-    s=.5*s/m+.5;q=np.ones((px,px,4),np.float32);q[...,:3]=s[...,None];p=os.path.join(WORK,n+'.exr');im=bpy.data.images.new(n,px,px,float_buffer=True);im.colorspace_settings.name='Non-Color';im.pixels.foreach_set(q.ravel());im.filepath_raw=p;im.file_format='OPEN_EXR';im.save();bpy.data.images.remove(im);im=bpy.data.images.load(p);im.name=n;im.colorspace_settings.name='Non-Color';print(n,'mean %.3f std %.3f'%(s.mean(),s.std()));return im
+    s=.5*s/m+.5;q=np.ones((px,px,4),np.float32);q[...,:3]=s[...,None];p=os.path.join(GENERATED,n+'.exr');im=bpy.data.images.new(n,px,px,float_buffer=True);im.colorspace_settings.name='Non-Color';im.pixels.foreach_set(q.ravel());im.filepath_raw=p;im.file_format='OPEN_EXR';im.save();bpy.data.images.remove(im);im=bpy.data.images.load(p);im.name=n;im.colorspace_settings.name='Non-Color';print(n,'mean %.3f std %.3f'%(s.mean(),s.std()));return im
 def tile_noise():
     c=0
     for m in bpy.data.materials:

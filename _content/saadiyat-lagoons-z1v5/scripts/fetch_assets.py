@@ -1,9 +1,11 @@
-"""Download + cache CC0 assets (Poly Haven, ambientCG) into ./assets. Re-running only fetches what is missing.
- python fetch_assets.py [models|textures|acg|hdri ...]      sources and licence are written to assets/SOURCES.json"""
+"""Download + cache CC0 assets (Poly Haven, ambientCG) into assets/. Re-running only fetches what is missing.
+ python scripts/fetch_assets.py [models|textures|acg|hdri ...]      sources and licence are written to assets/SOURCES.json"""
 import json, os, sys, urllib.request, zipfile, io, hashlib
 from concurrent.futures import ThreadPoolExecutor
-HERE=os.path.dirname(os.path.abspath(__file__));A=os.environ.get('SAADIYAT_ASSETS',os.path.join(HERE,'assets'));UA={'User-Agent':'SaadiyatWalkthrough/1.0'}
-LIST=json.load(open(os.path.join(HERE,'assets.json')))
+sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from core.paths import ASSETS as A
+UA={'User-Agent':'asset-fetch/1.0'}          # generic on purpose: nothing about the project or its owner is sent
+LIST=json.load(open(os.path.join(A,'assets.json')))
 def get(u,tries=4):
     for t in range(tries):
         try:return urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=90).read()

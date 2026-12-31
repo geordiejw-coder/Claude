@@ -1,37 +1,30 @@
-"""Cycles + OpenImageDenoise renderer.
- python render.py still  OUT f1,f2,.. [scale%] [spp]      verification frames
- python render.py frames OUT a b [scale%] [spp] [stride offset]   every (shot,frame) job in output range a..b, resumable"""
-import bpy, sys, os, time
-from plan import *
-import animate_camera as ac
-from scene import FINAL
-BASE_EXP=1.9
-def setup(scale=100,spp=16,mb=True):
-    bpy.ops.wm.open_mainfile(filepath=FINAL);s=bpy.context.scene;r=s.render;c=s.cycles
-    r.resolution_x,r.resolution_y,r.resolution_percentage=W,H,scale;r.fps=FPS;r.use_persistent_data=True;r.film_transparent=False
-    c.device='CPU';c.samples=spp;c.use_adaptive_sampling=False;c.use_light_tree=False   # adaptive stopping left speckle that OIDN preserved; fixed counts are cleaner
-    c.max_bounces=8;c.diffuse_bounces=0;c.glossy_bounces=3;c.transmission_bounces=4;c.transparent_max_bounces=24;c.sample_clamp_indirect=1.;c.sample_clamp_direct=0;c.caustics_reflective=False;c.caustics_refractive=False;c.blur_glossy=.3
-    c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.denoising_input_passes='RGB_ALBEDO_NORMAL';c.denoising_prefilter='FAST';c.denoising_quality='HIGH'
-    s.view_settings.view_transform='AgX';s.view_settings.look='AgX - Medium High Contrast'
-    r.use_motion_blur=mb;r.motion_blur_shutter=.2;r.image_settings.file_format='PNG';r.image_settings.compression=20
-    # one camera action per shot
-    for i in range(len(ac.SHOTS)):
-        a,b=ac.shot_range(i);cam=bpy.data.objects.new(f'cam{i}',s.camera.data);s.collection.objects.link(cam)
-        for f in range(a-1,b+2):
-            ac.apply(cam,i,min(max(f,a-5),b+5));cam.keyframe_insert('location',frame=f);cam.rotation_mode='XYZ';cam.keyframe_insert('rotation_euler',frame=f)
-    return s
-def shoot(s,i,f,path):
-    s.camera=bpy.data.objects[f'cam{i}'];s.frame_set(f);s.view_settings.exposure=BASE_EXP+ac.EXPOSURE[ac.SHOTS[i][0]];tmp=path+'.part.png';s.render.filepath=tmp;bpy.ops.render.render(write_still=True);os.replace(tmp,path)
+"""Resumable draft renderer: every frame is its own PNG, finished frames are skipped, a crash costs one frame.
+ python scripts/render.py live|slab|bare|living|kitchen|master|dusk OUT [--frame-start a --frame-end b --step n --size 1080x1920 --spp 20]
+ --live-rooms   path-trace living / kitchen / master fully live instead of using the pre-calculated light (final quality; use with a GPU)
+ --adaptive 0.01   stop sampling a pixel once its noise is below this level; --spp is then the maximum. Off by default (draft)"""
+import argparse,time
+from film import *
+FILE=dict(living='lit_day.blend',kitchen='lit_day.blend',master='lit_master.blend')      # every other shot, and --live-rooms, uses film.blend
+RANGE=dict(SHOTS,slab=(79,89),bare=(105,114))          # slab / bare = the live take without the first floor / without turf and paving, for soft reveals
+VARIANT=dict(slab=('slab','ff'),bare=('turf','fill','flat'))
+LIVE=('live','dusk','slab','bare');ROOMS=('living','kitchen','master')
+def setup(shot,spp,size,live_rooms=False,adaptive=0.):
+    deep=live_rooms and shot in ROOMS;lit=shot in ROOMS and not deep
+    load(FILE[shot] if lit else 'film.blend');settings(spp,0.);s=bpy.context.scene;r=s.render;c=s.cycles;r.resolution_x,r.resolution_y=size;c.use_adaptive_sampling=adaptive>0;c.adaptive_threshold=adaptive;c.adaptive_min_samples=32
+    c.max_bounces=9 if deep else 7 if lit else 6;c.diffuse_bounces=6 if deep else 0 if lit else 4 if shot=='dusk' else 3;c.glossy_bounces=3 if shot in ROOMS else 2;c.transmission_bounces=4;c.transparent_max_bounces=20;c.denoising_prefilter='ACCURATE' if adaptive>0 else 'FAST'
+    r.use_motion_blur=True;r.motion_blur_shutter=.35;r.image_settings.compression=20;return s
 if __name__=='__main__':
-    mode,out=sys.argv[1:3];os.makedirs(out,exist_ok=True)
-    if mode=='still':
-        fr=[int(q) for q in sys.argv[3].split(',')];s=setup(int((sys.argv+['']*9)[4] or 50),int((sys.argv+['']*9)[5] or 32))
-        for f in fr:
-            i=max(ac.layers(f),key=lambda q:q[1])[0];t=time.time();shoot(s,i,f,os.path.join(out,f'f{f:04d}.png'));print('frame',f,'%.1fs'%(time.time()-t),flush=True)
-    else:
-        a,b=int(sys.argv[3]),int(sys.argv[4]);x=sys.argv[5:];s=setup(int(x[0]) if x else 100,int(x[1]) if len(x)>1 else 16);st,of=(int(x[2]),int(x[3])) if len(x)>3 else (1,0)
-        todo=[(i,f) for i,f in ac.jobs() if a<=f<b][of::st];t0=time.time();k=0
-        for i,f in todo:
-            p=os.path.join(out,f's{i}_{f:04d}.png')
-            if os.path.exists(p):continue
-            shoot(s,i,f,p);k+=1;print(f'{k}/{len(todo)} s{i} f{f} avg {(time.time()-t0)/k:.1f}s',flush=True)
+    p=argparse.ArgumentParser();p.add_argument('shot');p.add_argument('out');p.add_argument('--frame-start',type=int);p.add_argument('--frame-end',type=int);p.add_argument('--step',type=int,default=1);p.add_argument('--size',default='1080x1920');p.add_argument('--spp',type=int,default=20);p.add_argument('--live-rooms',action='store_true');p.add_argument('--adaptive',type=float,default=0.);a=p.parse_args()
+    lo,hi=RANGE[a.shot];lo=a.frame_start if a.frame_start is not None else lo;hi=a.frame_end if a.frame_end is not None else hi;a.out=os.path.abspath(a.out);os.makedirs(a.out,exist_ok=True);todo=[f for f in range(lo,hi,a.step) if not os.path.exists(f'{a.out}/{a.shot}_{f:04d}.png')]
+    if not todo:print('nothing to do');sys.exit()
+    s=setup(a.shot,a.spp,tuple(map(int,a.size.split('x'))),a.live_rooms,a.adaptive);sh=a.shot
+    vw='live' if sh in VARIANT else sh
+    deep=a.live_rooms and sh in ROOMS
+    if sh in LIVE or deep:state(vw)
+    key_camera(lo,hi,vw);t0=time.time()
+    for i,f in enumerate(todo):
+        if vw=='live' or deep and vw!='master':b=beat(f,vw);build(b);door(b)
+        if sh in VARIANT:
+            for n,q in ROLE.items():
+                if q[0] in VARIANT[sh]:bpy.data.objects[n].hide_render=True
+        s.frame_set(f);camera(beat(f,vw),vw);look(beat(f,vw),vw);q=f'{a.out}/{sh}_{f:04d}.png';s.render.filepath=q+'.part.png';bpy.ops.render.render(write_still=True);os.replace(q+'.part.png',q);print(f'FRAME {sh} {f} {i+1}/{len(todo)} avg {(time.time()-t0)/(i+1):.1f}s',flush=True)

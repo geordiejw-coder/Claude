@@ -72,7 +72,7 @@ _S={}
 def soft(name,m,*a,**k):
     if name not in _S:
         for n in('seats','pillows','duvet','throws'):
-            with bpy.data.libraries.load(os.path.join(WORK,f'soft_{n}.blend')) as (x,y):y.objects=[o for o in x.objects if o==name]
+            with bpy.data.libraries.load(os.path.join(BLEND,f'soft_{n}.blend')) as (x,y):y.objects=[o for o in x.objects if o==name]
             if y.objects:_S[name]=y.objects[0];break
     o=_S[name].copy();o.data=_mm(o.data,m);link(o,k.pop('col',C));put([o],*a,**k);return o
 _M={}

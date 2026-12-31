@@ -1,5 +1,5 @@
 """Cloth-simulated soft goods (Blender cloth solver): inflated cushions, draped duvet and throws. Results are baked to
-plain meshes so nothing is simulated at render time.  python soft.py -> WORK/soft.blend"""
+plain meshes so nothing is simulated at render time.  python scripts/soft.py seats|pillows|duvet|throws -> blend/soft_NAME.blend"""
 from common import *
 import sys, time, mathutils
 def grid(name,w,d,nx,ny,z=0):
